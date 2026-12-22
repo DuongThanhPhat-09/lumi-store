@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Picture } from '@/components/common/Picture';
-import { defaultColor } from '@/lib/catalog';
+import { defaultColor, fullName, getProductBySlug } from '@/lib/catalog';
 import { cn } from '@/lib/cn';
 import { formatPrice } from '@/lib/format';
-import { productImage, sceneImage } from '@/lib/images';
+import { variantImage } from '@/lib/images';
 import type { SearchTarget } from './search-target';
 
 interface SearchOptionProps {
@@ -17,10 +17,14 @@ interface SearchOptionProps {
 
 function content(target: SearchTarget) {
   switch (target.kind) {
-    case 'category':
-      return { image: sceneImage(target.category.image, [640]), title: target.category.name, detail: 'Category' };
+    case 'category': {
+      const cover = getProductBySlug(target.category.coverSlug);
+      return { image: cover ? variantImage(cover) : null, title: target.category.name, detail: 'Category' };
+    }
+    case 'brand':
+      return { image: null, title: target.brand, detail: 'Brand' };
     case 'product':
-      return { image: productImage(target.product.slug, defaultColor(target.product).id), title: `${target.product.brand} ${target.product.name}`, detail: `${target.product.type}, ${formatPrice(target.product.price)}` };
+      return { image: variantImage(target.product, defaultColor(target.product)), title: fullName(target.product), detail: `${target.product.type}, ${formatPrice(target.product.price)}` };
     case 'all':
       return { image: null, title: `See all ${target.total} results`, detail: 'Open in the shop with filters' };
   }

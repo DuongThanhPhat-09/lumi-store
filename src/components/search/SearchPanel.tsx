@@ -5,6 +5,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { categories } from '@/data/categories';
 import { useRecentSearches } from '@/hooks/use-recent-searches';
 import { pluralize } from '@/lib/format';
+import { brands } from '@/lib/catalog';
 import { searchCatalog } from '@/lib/search';
 import { useUiStore } from '@/stores/ui-store';
 import { SearchOption } from './SearchOption';
@@ -26,6 +27,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
   const targets = useMemo<SearchTarget[]>(
     () => [
       ...results.categories.map((category) => ({ kind: 'category' as const, key: category.id, to: `/shop?category=${category.id}`, category })),
+      ...results.brands.map((brand) => ({ kind: 'brand' as const, key: `brand-${brand}`, to: `/shop?brand=${encodeURIComponent(brand.toLowerCase())}`, brand })),
       ...results.products.map((product) => ({ kind: 'product' as const, key: product.id, to: `/product/${product.slug}`, product })),
       ...(results.total > results.products.length
         ? [{ kind: 'all' as const, key: 'all', to: `/shop?q=${encodeURIComponent(query.trim())}`, total: results.total }]
@@ -102,7 +104,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
       {empty && (
         <div className="py-10">
           <p className="text-heading font-semibold wrap-anywhere">Nothing matches “{query.trim()}”</p>
-          <p className="mt-2 max-w-lg text-muted">Try a shorter word, a brand such as Tonara, or describe what you need and let the finder narrow it down.</p>
+          <p className="mt-2 max-w-lg text-muted">Try a shorter word, a brand such as Sony, or describe what you need and let the finder narrow it down.</p>
           <button type="button" onClick={() => { openOverlay('finder'); }} className={`${chip} mt-5 gap-2`}>
             Open Smart Product Finder <ArrowRight className="size-4" aria-hidden="true" />
           </button>
@@ -129,6 +131,14 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
             <div className="flex flex-wrap gap-2">
               {categories.map((category) => (
                 <button key={category.id} type="button" className={chip} onClick={() => { go(`/shop?category=${category.id}`); }}>{category.name}</button>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h3 className="mb-3 text-sm">Browse a brand</h3>
+            <div className="flex flex-wrap gap-2">
+              {brands.map((brand) => (
+                <button key={brand} type="button" className={chip} onClick={() => { go(`/shop?brand=${encodeURIComponent(brand.toLowerCase())}`); }}>{brand}</button>
               ))}
             </div>
           </section>
