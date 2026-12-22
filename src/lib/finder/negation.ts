@@ -1,4 +1,4 @@
-import { HIGH_PRICE_TERMS, INTENTS, LOW_PRICE_TERMS, TRAITS, type Intent, type Trait } from './vocabulary';
+import { HIGH_PRICE_TERMS, INTENTS, LOW_PRICE_TERMS, MAKERS, TRAITS, type Intent, type Maker, type Trait } from './vocabulary';
 
 /** Something the request asks to stay away from. */
 export type Avoided =
@@ -6,6 +6,8 @@ export type Avoided =
   | { kind: 'feature'; label: string; terms: string[]; known: boolean }
   /** A kind of product: "not headphones". `part` is for "a laptop without a keyboard", which is about what comes with it. */
   | { kind: 'type'; label: string; intent: Intent; part: boolean }
+  /** "Not Apple" */
+  | { kind: 'maker'; label: string; maker: Maker }
   /** "Not for travel" is about how it will be used, so it only changes the order. */
   | { kind: 'use'; label: string; trait: Trait };
 
@@ -26,7 +28,7 @@ const either = (terms: string[]) => `(?:${[...terms].sort((a, b) => b.length - a
 
 const traitTerms = TRAITS.flatMap((trait) => trait.terms);
 const priceTerms = [...LOW_PRICE_TERMS, ...HIGH_PRICE_TERMS];
-const TERM = String.raw`(?<![\w-])${either([...INTENTS.flatMap((intent) => intent.terms), ...traitTerms, ...priceTerms])}(?![\w-])`;
+const TERM = String.raw`(?<![\w-])${either([...INTENTS.flatMap((intent) => intent.terms), ...traitTerms, ...priceTerms, ...MAKERS.flatMap((maker) => maker.terms)])}(?![\w-])`;
 const TRAIT = String.raw`(?<![\w-])(${either(traitTerms)})(?![\w-])`;
 
 /** Phrases that contain a negative word but do not rule anything out. */
@@ -90,7 +92,11 @@ export function readNegations(input: string): Negations {
     const trait = traitOf(term);
     // Only an ordinary product type. Broad words such as "camera" also name a feature, so they are looked up instead.
     const intent = INTENTS.find((candidate) => candidate.priority > 0 && candidate.terms.includes(term));
-    if (priceTerms.includes(term)) pricePreference = LOW_PRICE_TERMS.includes(term) ? 'high' : 'low';
+    const maker = MAKERS.find((candidate) => candidate.terms.includes(term));
+    if (maker) {
+      if (notNeeded) optional.push(maker.label);
+      else avoided.push({ kind: 'maker', label: maker.label, maker });
+    } else if (priceTerms.includes(term)) pricePreference = LOW_PRICE_TERMS.includes(term) ? 'high' : 'low';
     else if (intent && !trait) avoided.push({ kind: 'type', label: intent.label, intent, part });
     else if (notNeeded) optional.push(trait?.label ?? term);
     else if (trait?.feature?.includes(term)) avoided.push({ kind: 'feature', label: trait.label, terms: [...trait.feature, ...trait.keywords], known: true });

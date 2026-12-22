@@ -1,9 +1,10 @@
-import { isAvailable } from '@/lib/catalog';
+import { isAvailable, priceOf } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 import { normalize, popularity } from '@/lib/product-filters';
-import type { Product } from '@/types';
+import type { Product, ProductOption } from '@/types';
 import { readNegations, type Avoided } from './negation';
-import { FILLER, HIGH_PRICE_TERMS, INTENTS, LOW_PRICE_TERMS, TRAITS, type Intent, type Trait } from './vocabulary';
+import { readSizes, meetsSizes, sizeLabels, type SizeNeeds } from './sizes';
+import { FILLER, HIGH_PRICE_TERMS, INTENTS, LOW_PRICE_TERMS, MAKERS, OTHER_MAKERS, TRAITS, type Intent, type Trait } from './vocabulary';
 
 export interface Budget {
   min: number | null;
@@ -13,6 +14,10 @@ export interface Budget {
 export interface FinderCriteria {
   /** Product type that was recognised, if any. */
   subject: string | null;
+  /** Brands and product families that were named. One of them has to match. */
+  makers: string[];
+  /** Storage, memory and screen size that were asked for, in words. */
+  sizes: string[];
   budget: Budget;
   traits: string[];
   pricePreference: 'low' | 'high' | null;
@@ -36,6 +41,9 @@ export interface FinderCriteria {
 
 export interface Recommendation {
   product: Product;
+  /** The cheapest configuration that has what was asked for. */
+  option?: ProductOption;
+  price: number;
   reasons: string[];
 }
 
@@ -48,7 +56,7 @@ export type FinderResult =
   | { status: 'conflict'; criteria: FinderCriteria }
   | { status: 'not-understood'; criteria: FinderCriteria };
 
-export const EXAMPLE_QUERIES = ['Headphones under $150', 'Smartwatch under $300', 'Laptop for work', 'Wireless speakers', 'Budget accessories'];
+export const EXAMPLE_QUERIES = ['iPhone under $800', 'Samsung phone with 256GB storage', 'Wireless headphones under $200', 'MacBook for programming', 'Gaming laptop under $1500'];
 
 const AMOUNT = String.raw`\$?\s?(\d[\d,]*(?:\.\d+)?)\s?(k\b)?\s?(?:dollars|usd|bucks)?`;
 const amount = (digits: string | undefined, thousands: string | undefined) => Number((digits ?? '').replaceAll(',', '')) * (thousands ? 1000 : 1);
@@ -151,18 +159,21 @@ function pull(text: string, regex: RegExp): { found: string[]; rest: string } {
 function parse(input: string) {
   const currencies = pull(clean(input), OTHER_CURRENCY);
   const { budget, rest } = extractBudget(currencies.rest);
-  const measurements = pull(rest, MEASUREMENT);
+  const { needs, rest: withoutSizes } = readSizes(rest);
+  const measurements = pull(withoutSizes, MEASUREMENT);
   const { avoided, optional, preferred, pricePreference: refusedPrice, rest: wanted } = readNegations(measurements.rest.replace(/\s+/g, ' ').trim());
 
   const text = wanted.replace(/\s+/g, ' ').trim();
   const intent = detectIntent(text);
+  // "Apple Watch" also contains the brand. The longer name says more, so it is the one that counts.
+  const makers = MAKERS.filter((maker) => includesAny(text, maker.terms)).filter((maker, _, all) => !all.some((other) => other !== maker && other.terms.some((term) => maker.terms.some((part) => term !== part && term.includes(part) && includesAny(text, [term])))));
   const traits = TRAITS.filter((trait) => includesAny(text, trait.terms) && !intent?.terms.some((term) => trait.terms.includes(term) && includesAny(text, [term])));
   const pricePreference = refusedPrice ?? (includesAny(text, LOW_PRICE_TERMS) ? 'low' : includesAny(text, HIGH_PRICE_TERMS) ? 'high' : null);
   /** Named outright. "Quiet" or "bluetooth" only hint at a feature. */
   const required = traits.filter((trait) => includesAny(text, trait.feature ?? []));
-  const isWanted = (item: Avoided) => (item.kind === 'type' ? item.intent === intent : item.kind === 'use' ? traits.includes(item.trait) : includesAny(text, item.terms));
+  const isWanted = (item: Avoided) => (item.kind === 'type' ? item.intent === intent : item.kind === 'maker' ? makers.includes(item.maker) : item.kind === 'use' ? traits.includes(item.trait) : includesAny(text, item.terms));
 
-  const known = [...INTENTS.flatMap((i) => i.terms), ...TRAITS.flatMap((t) => t.terms), ...LOW_PRICE_TERMS, ...HIGH_PRICE_TERMS].sort((a, b) => b.length - a.length);
+  const known = [...INTENTS.flatMap((i) => i.terms), ...TRAITS.flatMap((t) => t.terms), ...MAKERS.flatMap((maker) => maker.terms), ...LOW_PRICE_TERMS, ...HIGH_PRICE_TERMS].sort((a, b) => b.length - a.length);
   const leftover = known.reduce((value, term) => value.replace(new RegExp(String.raw`(?<![\w-])${escape(term)}(?![\w-])`, 'g'), ' '), text);
   const words = [...new Set(leftover.split(/[^\p{L}\p{N}'-]+/u))];
   const unknownWords = words.filter((word) => /\p{L}{2,}/u.test(word) && !FILLER.has(word));
@@ -170,6 +181,8 @@ function parse(input: string) {
 
   const criteria: FinderCriteria = {
     subject: intent?.label ?? null,
+    makers: makers.map((maker) => maker.label),
+    sizes: sizeLabels(needs),
     budget,
     traits: traits.map((trait) => trait.label),
     pricePreference,
@@ -183,10 +196,24 @@ function parse(input: string) {
     unusedAmounts: [...currencies.found, ...measurements.found, ...(noBudget ? words.filter((word) => /^\d{2,}$/.test(word)) : [])],
     unknownWords,
   };
-  return { criteria, intent, traits, required, avoided, preferred };
+  return { criteria, intent, makers, needs, traits, required, avoided, preferred };
 }
 
-const inBudget = (product: Product, { min, max }: Budget) => (min === null || product.price >= min) && (max === null || product.price <= max);
+const inBudget = (price: number, { min, max }: Budget) => (min === null || price >= min) && (max === null || price <= max);
+
+/** A product together with the configuration that would be bought, so a budget is checked against the right price. */
+interface Candidate {
+  product: Product;
+  option?: ProductOption;
+  price: number;
+}
+
+/** The cheapest configuration in stock that has the storage asked for. Undefined when there is none. */
+function configure(product: Product, needs: SizeNeeds): Candidate | undefined {
+  if (product.options.length === 0) return meetsSizes(product, undefined, needs) ? { product, price: product.price } : undefined;
+  const [option] = product.options.filter((item) => !item.soldOut && meetsSizes(product, item, needs)).sort((a, b) => a.extra - b.extra);
+  return option && { product, option, price: priceOf(product, option).price };
+}
 const meets = (product: Product, trait: Trait) => trait.keywords.some((keyword) => product.keywords.includes(keyword));
 
 /** Whether the product data names one of the terms, in the keywords or the specifications. A specification such as "no camera" does not count. */
@@ -196,14 +223,15 @@ function lists(product: Product, terms: string[]): boolean {
   return terms.some((term) => new RegExp(String.raw`(?<!\w)${escape(term)}(?:s|es)?(?!\w)`).test(text));
 }
 
-function explain(product: Product, criteria: FinderCriteria, traits: Trait[], absent: string[]): string[] {
+function explain({ product, option, price }: Candidate, criteria: FinderCriteria, traits: Trait[], absent: string[]): string[] {
   const matched = traits.filter((trait) => meets(product, trait)).map((trait) => trait.label);
   const { max } = criteria.budget;
   return [
+    ...(option && criteria.sizes.length ? [`${option.name} for ${formatPrice(price)}`] : []),
     ...(matched.length ? [`Matches ${matched.join(' and ')}`] : []),
     ...(absent.length ? [`No ${absent.join(' or ')} listed`] : []),
-    ...(max !== null && product.price <= max ? [product.price === max ? 'Right on budget' : `${formatPrice(max - product.price)} under budget`] : []),
-    ...(max !== null && product.price > max ? [`${formatPrice(product.price - max)} over budget`] : []),
+    ...(max !== null && price <= max ? [price === max ? 'Right on budget' : `${formatPrice(max - price)} under budget`] : []),
+    ...(max !== null && price > max ? [`${formatPrice(price - max)} over budget`] : []),
     ...(product.bestSeller ? ['Best seller'] : []),
     `Sample rating ${product.rating.toFixed(1)}`,
   ].slice(0, 3);
@@ -223,33 +251,45 @@ function applyConditions(candidates: Product[], required: Trait[], avoided: Avoi
   }
   for (const item of avoided) {
     if (item.kind === 'use') continue;
-    const has = (product: Product) => (item.kind === 'type' ? item.intent.match(product) : lists(product, item.terms));
+    // "Earbuds, not headphones": every earbud also counts as a headphone, so the product type already settles it.
+    if (item.kind === 'type' && candidates.every((product) => item.intent.match(product))) continue;
+    const has = (product: Product) => (item.kind === 'type' ? item.intent.match(product) : item.kind === 'maker' ? item.maker.match(product) : lists(product, item.terms));
     if (candidates.some(has)) {
       left = left.filter((product) => !has(product));
       dropped.push(item);
-    } else if (item.kind === 'feature' || item.part) unverified.push(`no ${item.label.toLowerCase()}`);
-    // What is left: "earbuds, not headphones", where the product type already settles it.
+    } else if (item.kind === 'maker') dropped.push(item);
+    else if (item.kind === 'feature' || item.part) unverified.push(`no ${item.label.toLowerCase()}`);
+    // What is left is another kind of product, which the results do not include anyway.
   }
   return { left, dropped, unverified };
 }
 
-/** Deterministic, rule-based matching over the local catalogue. No model or external service is involved. */
-export function findProducts(input: string, catalogue: readonly Product[], limit = 4): FinderResult {
-  const { criteria: request, intent, traits, required, avoided, preferred } = parse(input);
+/** Deterministic, rule-based matching over the local catalog. No model or external service is involved. */
+export function findProducts(input: string, catalog: readonly Product[], limit = 4): FinderResult {
+  const { criteria: request, intent, makers, needs, traits, required, avoided, preferred } = parse(input);
   const { budget, pricePreference, unknownWords } = request;
   const hasBudget = budget.min !== null || budget.max !== null;
   const wishes = [...traits, ...preferred];
+  const named = (product: Product) => makers.length === 0 || makers.some((maker) => maker.match(product));
 
   // Without a product type, guessing around an unknown word ("drone under $200") would mislead.
   const strange = [...unknownWords, ...avoided.flatMap((item) => (item.kind === 'feature' && !item.known ? [item.label] : []))];
-  if (!intent && ((!wishes.length && !hasBudget && !pricePreference) || strange.length > 0)) return { status: 'not-understood', criteria: { ...request, unknownWords: strange } };
+  const hasSize = request.sizes.length > 0;
+  // A brand that is not sold here changes the question, so other brands are not offered in its place.
+  if (makers.length === 0 && unknownWords.some((word) => OTHER_MAKERS.includes(word))) return { status: 'not-understood', criteria: { ...request, unknownWords: unknownWords.filter((word) => OTHER_MAKERS.includes(word)) } };
+  if (!intent && makers.length === 0 && ((!wishes.length && !hasBudget && !pricePreference && !hasSize) || strange.length > 0)) return { status: 'not-understood', criteria: { ...request, unknownWords: strange } };
   if (request.conflicts.length) return { status: 'conflict', criteria: request };
 
-  const inStock = catalogue.filter((product) => isAvailable(product) && (intent ? intent.match(product) : wishes.length === 0 || wishes.some((trait) => meets(product, trait))));
-  const { left: candidates, dropped, unverified } = applyConditions(inStock, required, avoided);
+  const inStock = catalog.filter((product) => isAvailable(product) && named(product) && (intent ? intent.match(product) : makers.length > 0 || wishes.length === 0 || wishes.some((trait) => meets(product, trait))));
+  const { left, dropped, unverified: unchecked } = applyConditions(inStock, required, avoided);
+  // A size nobody states for these products cannot be checked. It is reported, like any other condition without data.
+  const checkable: SizeNeeds = Object.fromEntries(Object.entries(needs).filter(([, need]) => inStock.some((product) => need.known(product))));
+  const unverified = [...unchecked, ...sizeLabels(Object.fromEntries(Object.entries(needs).filter(([key]) => !(key in checkable))))];
+  const candidates = left.flatMap((product) => configure(product, checkable) ?? []);
   const notFor = avoided.flatMap((item) => (item.kind === 'use' ? [item.trait] : []));
   const criteria: FinderCriteria = {
     ...request,
+    sizes: sizeLabels(checkable),
     traits: request.traits.filter((label) => !unverified.includes(label)),
     notFor: notFor.map((trait) => trait.label),
     avoided: dropped.map((item) => item.label),
@@ -258,17 +298,19 @@ export function findProducts(input: string, catalogue: readonly Product[], limit
   const absent = dropped.filter((item) => item.kind === 'feature').map((item) => item.label);
 
   const count = (product: Product, list: Trait[]) => list.filter((trait) => meets(product, trait)).length;
-  const score = (product: Product) => (count(product, wishes) - count(product, notFor)) * 4 + popularity(product);
-  const byPrice = (a: Product, b: Product) => a.price - b.price;
-  const rank = (list: Product[]) =>
+  /** Earbuds count as headphones, and a detachable tablet as a laptop, but the thing itself comes first. */
+  const isTheThing = (product: Product) => intent !== null && product.type.toLowerCase().includes(intent.label.toLowerCase().replace(/s$/, ''));
+  const score = (product: Product) => (count(product, wishes) - count(product, notFor) + (isTheThing(product) ? 1 : 0)) * 4 + popularity(product);
+  const byPrice = (a: Candidate, b: Candidate) => a.price - b.price;
+  const rank = (list: Candidate[]) =>
     [...list].sort((a, b) => {
       if (pricePreference === 'low') return byPrice(a, b);
       if (pricePreference === 'high') return byPrice(b, a);
-      return score(b) - score(a) || byPrice(a, b);
+      return score(b.product) - score(a.product) || byPrice(a, b);
     });
-  const describe = (list: Product[]): Recommendation[] => list.slice(0, limit).map((product) => ({ product, reasons: explain(product, criteria, wishes, absent) }));
+  const describe = (list: Candidate[]): Recommendation[] => list.slice(0, limit).map((candidate) => ({ ...candidate, reasons: explain(candidate, criteria, wishes, absent) }));
 
-  const affordable = candidates.filter((product) => inBudget(product, budget));
+  const affordable = candidates.filter(({ price }) => inBudget(price, budget));
   if (affordable.length) return { status: 'matched', criteria, recommendations: describe(rank(affordable)) };
   if (candidates.length && hasBudget) {
     const target = budget.max ?? budget.min ?? 0;

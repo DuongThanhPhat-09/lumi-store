@@ -1,3 +1,4 @@
+import { brands } from '@/lib/catalog';
 import type { CategoryId, Product } from '@/types';
 
 /** A kind of product the finder can recognise in plain text. */
@@ -20,42 +21,71 @@ const has =
 const inCategory = (category: CategoryId) => (product: Product) => product.category === category;
 
 export const INTENTS: Intent[] = [
-  { label: 'Laptop stands', terms: ['laptop stand', 'laptop stands', 'stand', 'stands', 'riser'], match: has('laptop stand'), priority: 2 },
-  { label: 'Chargers', terms: ['charger', 'chargers', 'charging', 'adapter', 'charging dock', 'charging pad'], match: has('charger'), priority: 2 },
-  { label: 'Power banks', terms: ['power bank', 'power banks', 'powerbank', 'portable charger', 'battery pack'], match: has('power bank'), priority: 2 },
-  { label: 'Cables', terms: ['cable', 'cables', 'lead', 'cord'], match: has('cable'), priority: 2 },
-  { label: 'USB-C hubs', terms: ['usb hub', 'usb-c hub', 'usb c hub', 'dongle', 'docking station'], match: (p) => p.type === 'USB-C hub', priority: 2 },
+  { label: 'Keyboards', terms: ['keyboard', 'keyboards'], match: has('keyboard'), priority: 2 },
+  { label: 'Mice', terms: ['mouse', 'mice'], match: has('mouse'), priority: 2 },
+  { label: 'Trackpads', terms: ['trackpad', 'trackpads', 'touchpad'], match: has('trackpad'), priority: 2 },
+  { label: 'Webcams', terms: ['webcam', 'webcams', 'web camera'], match: has('webcam'), priority: 2 },
+  { label: 'Controllers', terms: ['controller', 'controllers', 'gamepad', 'gamepads', 'joystick'], match: has('controller'), priority: 2 },
+  { label: 'Chargers', terms: ['charger', 'chargers', 'charging', 'charging pad', 'power adapter'], match: has('charger'), priority: 2 },
+  { label: 'Styluses', terms: ['stylus', 'pencil', 'digital pen'], match: has('stylus'), priority: 2 },
+  { label: 'Item trackers', terms: ['item tracker', 'key finder', 'tag', 'tags', 'luggage tracker'], match: has('item tracker'), priority: 2 },
+  { label: 'Streaming players', terms: ['streaming player', 'streaming stick', 'media player', 'tv box', 'streaming box'], match: has('streaming player'), priority: 2 },
   { label: 'Accessories', terms: ['accessory', 'accessories'], match: inCategory('accessories'), priority: 2 },
 
+  { label: 'VR headsets', terms: ['vr headset', 'vr', 'virtual reality', 'mixed reality'], match: has('vr headset'), priority: 2 },
   { label: 'Headphones', terms: ['headphone', 'headphones', 'headset', 'over-ear', 'over ear', 'on-ear', 'on ear', 'cans'], match: has('headphones'), priority: 1 },
   { label: 'Earbuds', terms: ['earbud', 'earbuds', 'earphone', 'earphones', 'in-ear', 'in ear', 'buds'], match: has('earbuds'), priority: 1 },
-  { label: 'Soundbars', terms: ['soundbar', 'sound bar', 'soundbars', 'tv speaker', 'tv sound'], match: has('soundbar'), priority: 1 },
-  { label: 'Speakers', terms: ['speaker', 'speakers'], match: has('speakers'), priority: 1 },
-  { label: 'Turntables', terms: ['turntable', 'turntables', 'record player', 'vinyl'], match: has('turntable'), priority: 1 },
+  { label: 'Speakers', terms: ['speaker', 'speakers'], match: has('speaker'), priority: 1 },
   { label: 'Smartphones', terms: ['phone', 'phones', 'smartphone', 'smartphones', 'mobile', 'cellphone'], match: inCategory('smartphones'), priority: 1 },
   { label: 'Laptops', terms: ['laptop', 'laptops', 'notebook', 'notebooks'], match: has('laptop'), priority: 1 },
+  { label: 'E-readers', terms: ['e-reader', 'e-readers', 'ereader', 'ebook reader', 'e-book reader'], match: has('e-reader'), priority: 1 },
   { label: 'Tablets', terms: ['tablet', 'tablets', 'drawing tablet'], match: has('tablet'), priority: 1 },
-  { label: 'Monitors', terms: ['monitor', 'monitors', 'external display', 'external screen'], match: has('monitor'), priority: 1 },
-  { label: 'Desktops', terms: ['desktop', 'desktops', 'workstation', 'desktop computer'], match: has('desktop'), priority: 1 },
-  { label: 'Keyboards', terms: ['keyboard', 'keyboards'], match: has('keyboard'), priority: 1 },
-  { label: 'Mice', terms: ['mouse', 'mice'], match: has('mouse'), priority: 1 },
-  { label: 'Fitness trackers', terms: ['fitness tracker', 'fitness band', 'activity tracker', 'tracker'], match: has('fitness tracker', 'tracker'), priority: 1 },
+  { label: 'Desktops', terms: ['desktop', 'desktops', 'workstation', 'desktop computer', 'all-in-one'], match: has('desktop'), priority: 1 },
+  { label: 'Fitness trackers', terms: ['fitness tracker', 'fitness band', 'activity tracker'], match: has('fitness tracker'), priority: 1 },
   { label: 'Smartwatches', terms: ['smartwatch', 'smartwatches', 'smart watch', 'watch', 'watches'], match: has('smartwatch'), priority: 1 },
-  { label: 'Smart rings', terms: ['ring', 'rings', 'smart ring'], match: has('smart ring'), priority: 1 },
-  { label: 'Smart glasses', terms: ['glasses', 'sunglasses', 'smart glasses'], match: has('glasses'), priority: 1 },
-  { label: 'Lighting', terms: ['lamp', 'lamps', 'light', 'lights', 'lighting', 'bulb', 'bulbs'], match: has('light'), priority: 1 },
-  { label: 'Thermostats', terms: ['thermostat', 'thermostats', 'heating'], match: has('thermostat'), priority: 1 },
-  { label: 'Air purifiers', terms: ['air purifier', 'purifier', 'air filter'], match: has('air purifier'), priority: 1 },
-  { label: 'Smart displays', terms: ['smart display', 'home hub', 'smart hub'], match: has('smart display'), priority: 1 },
-  { label: 'Security cameras', terms: ['security camera', 'indoor camera', 'home camera'], match: has('security camera'), priority: 1 },
+  { label: 'Action cameras', terms: ['action camera', 'action cameras', 'action cam'], match: has('action camera'), priority: 1 },
+  { label: 'Drones', terms: ['drone', 'drones', 'quadcopter'], match: has('drone'), priority: 1 },
+  { label: 'Game consoles', terms: ['console', 'consoles', 'game console', 'gaming console'], match: has('console'), priority: 1 },
+  { label: 'Handheld consoles', terms: ['handheld', 'handhelds', 'handheld console'], match: has('handheld'), priority: 1 },
 
-  { label: 'Security cameras', terms: ['camera', 'cameras', 'security'], match: has('security camera'), priority: 0 },
-  { label: 'Hubs', terms: ['hub', 'hubs'], match: has('hub'), priority: 0 },
+  { label: 'Cameras', terms: ['camera', 'cameras', 'mirrorless', 'mirrorless camera'], match: inCategory('cameras'), priority: 0 },
   { label: 'Audio', terms: ['audio', 'sound', 'hi-fi', 'hifi'], match: inCategory('audio'), priority: 0 },
-  { label: 'Computing', terms: ['computer', 'computers', 'computing', 'pc'], match: has('computer'), priority: 0 },
-  { label: 'Wearables', terms: ['wearable', 'wearables'], match: inCategory('wearables'), priority: 0 },
-  { label: 'Smart home', terms: ['smart home', 'home automation'], match: inCategory('smart-home'), priority: 0 },
+  { label: 'Computers', terms: ['computer', 'computers', 'computing', 'pc'], match: inCategory('computers'), priority: 0 },
+  { label: 'Wearables', terms: ['wearable', 'wearables', 'tracker', 'trackers'], match: inCategory('wearables'), priority: 0 },
 ];
+
+/** A brand, or a family of products such as iPhone. Naming one is a requirement. */
+export interface Maker {
+  label: string;
+  terms: string[];
+  match: (product: Product) => boolean;
+}
+
+const named =
+  (...words: string[]) =>
+  (product: Product) =>
+    words.some((word) => product.name.toLowerCase().includes(word));
+
+const FAMILIES: Maker[] = [
+  { label: 'iPhone', terms: ['iphone', 'iphones'], match: named('iphone') },
+  { label: 'iPad', terms: ['ipad', 'ipads'], match: named('ipad') },
+  { label: 'MacBook', terms: ['macbook', 'macbooks', 'mac book'], match: named('macbook') },
+  { label: 'Mac', terms: ['mac', 'macs', 'imac', 'mac mini'], match: named('mac') },
+  { label: 'AirPods', terms: ['airpods', 'airpod'], match: named('airpods') },
+  { label: 'Apple Watch', terms: ['apple watch'], match: (product) => product.brand === 'Apple' && product.keywords.includes('smartwatch') },
+  { label: 'Galaxy', terms: ['galaxy'], match: named('galaxy') },
+  { label: 'Pixel', terms: ['pixel'], match: named('pixel') },
+  { label: 'ThinkPad', terms: ['thinkpad', 'thinkpads'], match: named('thinkpad') },
+  { label: 'PlayStation', terms: ['playstation', 'ps5', 'play station'], match: (product) => product.keywords.includes('playstation') },
+  { label: 'Xbox', terms: ['xbox'], match: named('xbox') },
+  { label: 'Nintendo Switch', terms: ['switch', 'nintendo switch'], match: named('switch') },
+  { label: 'Kindle', terms: ['kindle'], match: named('kindle') },
+];
+
+export const MAKERS: Maker[] = [...FAMILIES, ...brands.map((brand) => ({ label: brand, terms: [brand.toLowerCase()], match: (product: Product) => product.brand === brand }))];
+
+/** Well-known makers the store does not carry. Named in an answer, never silently ignored. */
+export const OTHER_MAKERS = ['huawei', 'xiaomi', 'oneplus', 'oppo', 'motorola', 'nokia', 'lg', 'panasonic', 'philips', 'msi', 'toshiba', 'acer', 'hp', 'realme', 'vivo', 'honor'];
 
 /** A need or quality that nudges ranking and explains why a product was suggested. */
 export interface Trait {
@@ -67,27 +97,31 @@ export interface Trait {
 }
 
 export const TRAITS: Trait[] = [
-  { label: 'wireless', terms: ['wireless', 'bluetooth', 'cordless'], keywords: ['wireless', 'wireless charger', 'bluetooth'], feature: ['wireless', 'cordless'] },
+  { label: 'wireless', terms: ['wireless', 'bluetooth', 'cordless'], keywords: ['wireless', 'bluetooth'], feature: ['wireless', 'cordless'] },
   {
     label: 'noise cancelling',
     terms: ['active noise cancelling', 'active noise canceling', 'noise cancelling', 'noise canceling', 'noise-cancelling', 'noise-canceling', 'noise cancellation', 'anc', 'quiet'],
     keywords: ['noise cancelling'],
     feature: ['active noise cancelling', 'active noise canceling', 'noise cancelling', 'noise canceling', 'noise-cancelling', 'noise-canceling', 'noise cancellation', 'anc'],
   },
-  { label: 'work', terms: ['work', 'working', 'office', 'business', 'productivity', 'desk'], keywords: ['work', 'office', 'productivity', 'desk'] },
+  { label: 'gaming', terms: ['gaming', 'games', 'game', 'gamer', 'gamers'], keywords: ['gaming'], feature: ['gaming'] },
+  { label: 'foldable', terms: ['foldable', 'folding', 'fold', 'flip'], keywords: ['foldable'], feature: ['foldable', 'folding'] },
+  { label: 'mechanical', terms: ['mechanical'], keywords: ['mechanical'], feature: ['mechanical'] },
+  { label: 'OLED', terms: ['oled', 'amoled'], keywords: ['oled'], feature: ['oled', 'amoled'] },
+  { label: 'programming', terms: ['programming', 'coding', 'code', 'developer', 'developers', 'software development', 'development'], keywords: ['programming'] },
+  { label: 'work', terms: ['work', 'working', 'office', 'business', 'productivity', 'desk'], keywords: ['work', 'productivity'] },
   { label: 'study', terms: ['study', 'studying', 'student', 'students', 'school', 'college', 'university'], keywords: ['student', 'study'] },
-  { label: 'travel', terms: ['travel', 'travelling', 'traveling', 'commute', 'commuting', 'flight', 'flights', 'portable'], keywords: ['travel', 'commute', 'portable'] },
-  { label: 'creative work', terms: ['creative', 'editing', 'design', 'drawing', 'sketching', 'photo', 'video'], keywords: ['creative', 'editing', 'drawing'] },
+  { label: 'travel', terms: ['travel', 'travelling', 'traveling', 'commute', 'commuting', 'flight', 'flights', 'portable'], keywords: ['travel', 'portable'] },
+  { label: 'creative work', terms: ['creative', 'editing', 'design', 'drawing', 'sketching'], keywords: ['creative', 'editing', 'drawing'] },
+  { label: 'video', terms: ['video', 'vlog', 'vlogging', 'vlogger', 'filming', 'youtube'], keywords: ['video', 'vlogging'] },
   { label: 'sport', terms: ['sport', 'sports', 'gym', 'running', 'run', 'workout', 'fitness', 'exercise'], keywords: ['sport', 'running', 'fitness'] },
   { label: 'health', terms: ['health', 'sleep', 'wellness', 'recovery'], keywords: ['health', 'sleep'] },
-  { label: 'outdoors', terms: ['outdoor', 'outdoors', 'beach', 'camping', 'garden', 'waterproof'], keywords: ['outdoor', 'waterproof'] },
+  { label: 'outdoors', terms: ['outdoor', 'outdoors', 'beach', 'camping', 'hiking', 'garden', 'waterproof', 'pool'], keywords: ['outdoor', 'waterproof'] },
   { label: 'music', terms: ['music', 'listening'], keywords: ['music'] },
-  { label: 'the living room', terms: ['living room', 'lounge', 'tv', 'movies', 'film', 'films'], keywords: ['living room', 'tv', 'movies'] },
-  { label: 'the bedroom', terms: ['bedroom', 'bedside', 'night'], keywords: ['bedroom', 'bedside'] },
-  { label: 'gifting', terms: ['gift', 'gifts', 'present', 'birthday'], keywords: ['gift'] },
-  { label: 'photography', terms: ['camera', 'photography', 'photos'], keywords: ['photography', 'camera'] },
-  { label: 'a compact size', terms: ['small', 'compact', 'mini', 'light weight', 'lightweight'], keywords: ['compact', 'small', 'lightweight', 'minimal'] },
-  { label: 'the home', terms: ['home', 'house', 'apartment'], keywords: ['home'] },
+  { label: 'reading', terms: ['reading', 'books', 'ebooks', 'e-books'], keywords: ['reading'] },
+  { label: 'photography', terms: ['camera', 'photography', 'photos', 'photo'], keywords: ['photography', 'camera'] },
+  { label: 'a compact size', terms: ['small', 'compact', 'mini', 'light weight', 'lightweight', 'thin'], keywords: ['compact', 'lightweight'] },
+  { label: 'the home', terms: ['home', 'house', 'apartment', 'living room'], keywords: ['home'] },
 ];
 
 export const LOW_PRICE_TERMS = ['cheap', 'cheapest', 'budget', 'affordable', 'inexpensive', 'low cost', 'low-cost', 'good value'];

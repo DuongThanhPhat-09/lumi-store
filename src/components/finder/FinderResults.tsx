@@ -2,11 +2,11 @@ import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { Picture } from '@/components/common/Picture';
 import { Price } from '@/components/common/Price';
-import { needsColorChoice, useQuickAdd } from '@/hooks/use-quick-add';
-import { defaultColor } from '@/lib/catalog';
+import { needsChoice, useQuickAdd } from '@/hooks/use-quick-add';
+import { defaultColor, priceOf } from '@/lib/catalog';
 import type { FinderResult, Recommendation } from '@/lib/finder';
 import { formatPrice } from '@/lib/format';
-import { productAlt, productImage } from '@/lib/images';
+import { variantAlt, variantImage } from '@/lib/images';
 import { headline } from './headline';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -14,11 +14,13 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 function criteriaChips({ criteria }: FinderResult): string[] {
   const { min, max } = criteria.budget;
   return [
+    ...criteria.makers,
     ...(criteria.subject ? [criteria.subject] : []),
+    ...criteria.sizes,
     ...(min !== null && max !== null ? [`${formatPrice(min)} to ${formatPrice(max)}`] : []),
     ...(min === null && max !== null ? [`Up to ${formatPrice(max)}`] : []),
     ...(min !== null && max === null ? [`From ${formatPrice(min)}`] : []),
-    ...criteria.traits.map((trait) => `For ${trait}`.replace(/^For (wireless|noise cancelling|a compact size)$/, (_, trait: string) => capitalize(trait))),
+    ...criteria.traits.map((trait) => `For ${trait}`.replace(/^For (wireless|noise cancelling|a compact size|foldable|mechanical|OLED)$/, (_, trait: string) => capitalize(trait))),
     ...criteria.avoided.map((label) => `No ${label.toLowerCase()}`),
     ...criteria.notFor.map((label) => `Not for ${label}`),
     ...criteria.preferred.map((label) => `${capitalize(label)} preferred`),
@@ -29,28 +31,28 @@ function criteriaChips({ criteria }: FinderResult): string[] {
 }
 
 function RecommendationCard({ item, onNavigate }: { item: Recommendation; onNavigate: () => void }) {
-  const { product, reasons } = item;
+  const { product, option, price, reasons } = item;
   const color = defaultColor(product);
   const quickAdd = useQuickAdd();
   return (
     <li className="relative flex gap-4 big-text:flex-wrap big-text:justify-between border-b border-line py-5 last:border-b-0">
       <div className="size-24 big-text:size-[96px] shrink-0 overflow-hidden rounded-tile bg-tile">
-        <Picture image={productImage(product.slug, color.id)} alt={productAlt(product, color)} sizes="96px" className="size-full object-contain" />
+        <Picture image={variantImage(product, color)} alt={variantAlt(product, color)} sizes="96px" className="size-full object-cover" />
       </div>
       <div className="min-w-0 flex-1 big-text:order-last big-text:basis-full">
         <h4 className="font-semibold tracking-tight">
-          <Link to={`/product/${product.slug}`} onClick={onNavigate} className="after:absolute after:inset-0 after:content-['']">
+          <Link to={`/product/${product.slug}${option ? `?option=${option.id}` : ''}`} onClick={onNavigate} className="after:absolute after:inset-0 after:content-['']">
             {product.brand} {product.name}
           </Link>
         </h4>
-        <Price price={product.price} originalPrice={product.originalPrice} className="text-sm" />
+        <Price price={price} originalPrice={priceOf(product, option).originalPrice} className="text-sm" />
         <ul className="mt-1.5 text-sm text-muted">
           {reasons.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
       </div>
-      <button type="button" aria-haspopup="dialog" aria-label={needsColorChoice(product) ? `Quick add ${product.brand} ${product.name}` : `Add to cart: ${product.brand} ${product.name}`} onClick={() => { quickAdd(product, { openCart: true }); }} className="relative z-10 grid size-11 shrink-0 place-items-center self-center rounded-control border border-line bg-surface transition-colors hover:border-ink">
+      <button type="button" aria-haspopup="dialog" aria-label={needsChoice(product) ? `Quick add ${product.brand} ${product.name}` : `Add to cart: ${product.brand} ${product.name}`} onClick={() => { quickAdd(product, { openCart: true }); }} className="relative z-10 grid size-11 shrink-0 place-items-center self-center rounded-control border border-line bg-surface transition-colors hover:border-ink">
         <Plus className="size-4.5" strokeWidth={1.8} aria-hidden="true" />
       </button>
     </li>
