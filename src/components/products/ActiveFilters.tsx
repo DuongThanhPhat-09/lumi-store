@@ -31,6 +31,8 @@ export function ActiveFilters({ filters, count, onChange, onClear, focusFallback
     ...filters.categories.map((id) => ({ key: id, label: categoryName(id), patch: { categories: filters.categories.filter((item) => item !== id) } })),
     ...filters.brands.map((brand) => ({ key: brand, label: brand, patch: { brands: filters.brands.filter((item) => item !== brand) } })),
     ...(filters.minPrice !== null || filters.maxPrice !== null ? [{ key: 'price', label: priceLabel(filters.minPrice, filters.maxPrice), patch: { minPrice: null, maxPrice: null } }] : []),
+    ...(filters.minRating !== null ? [{ key: 'rating', label: `Rated ${filters.minRating.toFixed(1)} and up`, patch: { minRating: null } }] : []),
+    ...(filters.minDiscount !== null ? [{ key: 'discount', label: `${filters.minDiscount}% off or more`, patch: { minDiscount: null } }] : []),
     ...(filters.inStockOnly ? [{ key: 'stock', label: 'In stock', patch: { inStockOnly: false } }] : []),
   ];
   return (
