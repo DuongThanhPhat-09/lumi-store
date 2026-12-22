@@ -4,15 +4,14 @@ import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
 import { useSwipe } from '@/hooks/use-swipe';
 import { cn } from '@/lib/cn';
-import { productAlt, productImage } from '@/lib/images';
-import type { Product, ProductColor } from '@/types';
+import { imageAlt, productImage } from '@/lib/images';
+import type { Product } from '@/types';
 import { CrossfadeImage } from './CrossfadeImage';
 
 interface ImageZoomProps {
   open: boolean;
   onClose: () => void;
   product: Product;
-  color: ProductColor;
   view: number;
   onViewChange: (view: number) => void;
 }
@@ -31,13 +30,13 @@ const FIT_SIZES = '(min-width: 992px) and (min-height: 992px) 992px, (orientatio
 const MAGNIFIED_SIZES = '1400px';
 const control = 'absolute! bg-surface! hover:bg-ink! hover:text-white';
 
-function Viewer({ onClose, product, color, view, onViewChange }: Omit<ImageZoomProps, 'open'>) {
+function Viewer({ onClose, product, view, onViewChange }: Omit<ImageZoomProps, 'open'>) {
   const [magnified, setMagnified] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   /** Point of the image, from 0 to 1, that should end up in the middle after zooming in. */
   const focus = useRef({ x: 0.5, y: 0.5 });
   const dragged = useRef(false);
-  const total = product.views.length;
+  const total = product.images.length;
 
   const show = (step: 1 | -1) => {
     setMagnified(false);
@@ -97,9 +96,9 @@ function Viewer({ onClose, product, color, view, onViewChange }: Omit<ImageZoomP
         {/* A shortcut for pointers. The Zoom in button does the same from the keyboard. */}
         <div
           onClick={toggleAt}
-          className={cn('relative m-auto shrink-0 select-none', magnified ? 'size-[min(240vmin,87.5rem)] cursor-zoom-out active:cursor-grabbing' : 'soft-edges size-[min(100vw,100dvh,62rem)] cursor-zoom-in')}
+          className={cn('relative m-auto shrink-0 select-none', magnified ? 'size-[min(240vmin,87.5rem)] cursor-zoom-out active:cursor-grabbing' : 'size-[min(100vw,100dvh,62rem)] cursor-zoom-in')}
         >
-          <CrossfadeImage image={productImage(product.slug, color.id, view)} alt={productAlt(product, color, view)} sizes={magnified ? MAGNIFIED_SIZES : FIT_SIZES} />
+          <CrossfadeImage image={productImage(product, product.images[view])} alt={imageAlt(product, product.images[view])} sizes={magnified ? MAGNIFIED_SIZES : FIT_SIZES} />
         </div>
       </div>
 
@@ -120,8 +119,10 @@ function Viewer({ onClose, product, color, view, onViewChange }: Omit<ImageZoomP
         <p aria-live="polite" className="absolute top-3 left-3 flex h-11 items-center rounded-control bg-surface px-4 text-sm font-medium tabular-nums big-text:top-17 sm:top-5 sm:left-5">
           <span className="sr-only">Image </span>
           {view + 1} of {total}
-          <span className="sr-only">: {product.views[view]?.description}</span>
+          <span className="sr-only">: {product.images[view]?.alt}</span>
         </p>
+        {total > 1 && (
+          <>
         <IconButton
           label="Previous image"
           onClick={() => {
@@ -140,6 +141,8 @@ function Viewer({ onClose, product, color, view, onViewChange }: Omit<ImageZoomP
         >
           <ChevronRight className="size-5.5" strokeWidth={1.75} />
         </IconButton>
+          </>
+        )}
       </div>
     </div>
   );
