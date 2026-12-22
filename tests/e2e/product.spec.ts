@@ -1,63 +1,63 @@
 import { expect, test } from '@playwright/test';
 import { CART_KEY, expectAccessible, expectNoOverflow, watchForErrors } from './helpers';
 
-test('quick add asks for a color and adds exactly that one', async ({ page }) => {
+test('quick add asks for a version and adds exactly that one', async ({ page }) => {
   const errors = watchForErrors(page);
-  await page.goto('/shop');
-  const card = page.getByRole('article').filter({ hasText: 'Arc One' });
+  await page.goto('/shop?q=homepod');
+  const card = page.getByRole('article').filter({ hasText: 'HomePod mini' });
   await card.hover();
-  const trigger = card.getByRole('button', { name: 'Quick add Tonara Arc One' });
+  const trigger = card.getByRole('button', { name: 'Quick add Apple HomePod mini' });
   await trigger.click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a color for Arc One' });
+  const dialog = page.getByRole('dialog', { name: 'Choose a version of HomePod mini' });
   await expect(dialog).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), CART_KEY)).toBeNull();
 
-  await dialog.getByRole('radio', { name: 'Indigo' }).check();
-  await expect(dialog.getByRole('img', { name: /Arc One in Indigo/ })).toHaveAttribute('src', /indigo-1/);
-  await expect(dialog.getByText('Only 3 left in this color')).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Space Gray' }).check();
+  await expect(dialog.getByRole('img', { name: 'A HomePod mini in Space Gray' })).toHaveAttribute('src', /homepod-mini\/space-gray-/);
+  await expect(dialog.getByText('Only 3 left in this version')).toBeVisible();
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Add to Cart' }).click();
 
-  await expect(page.getByText('Arc One in Indigo added to your cart')).toBeVisible();
+  await expect(page.getByText('HomePod mini in Space Gray added to your cart')).toBeVisible();
   await expect(trigger).toBeFocused();
-  expect(await page.evaluate((key) => localStorage.getItem(key), CART_KEY)).toContain('"items":[{"productId":"aud-01","colorId":"indigo","quantity":1}]');
+  expect(await page.evaluate((key) => localStorage.getItem(key), CART_KEY)).toContain('"items":[{"productId":"homepod-mini","colorId":"space-gray","optionId":"","quantity":1}]');
   expect(errors).toEqual([]);
 });
 
 test('quick add blocks a sold-out color', async ({ page }) => {
-  await page.goto('/shop?q=arc%20lite');
-  await page.getByRole('article').hover();
-  await page.getByRole('button', { name: 'Quick add Tonara Arc Lite' }).click();
+  await page.goto('/shop?q=iphone%2017');
+  await page.getByRole('article').filter({ has: page.getByRole('link', { name: 'iPhone 17', exact: true }) }).hover();
+  await page.getByRole('button', { name: 'Quick add Apple iPhone 17', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('radio', { name: 'Clay, sold out' }).check();
+  await dialog.getByRole('radio', { name: 'Black, sold out' }).check();
   await expect(dialog.getByRole('button', { name: 'Sold out' })).toBeDisabled();
 });
 
-test('the finder also asks for a color', async ({ page }) => {
+test('the finder also asks for a version', async ({ page }) => {
   await page.goto('/about');
   await page.getByRole('contentinfo').getByRole('button', { name: 'Smart Product Finder' }).click();
-  await page.getByRole('button', { name: 'Headphones under $150' }).click();
-  await page.getByRole('button', { name: 'Quick add Tonara Arc Lite' }).click();
-  await expect(page.getByRole('dialog', { name: 'Choose a color for Arc Lite' })).toBeVisible();
+  await page.getByRole('button', { name: 'iPhone under $800' }).click();
+  await page.getByRole('button', { name: 'Quick add Apple iPhone 17', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Choose a version of iPhone 17' })).toBeVisible();
 });
 
 test('zooms into images with the keyboard', async ({ page }) => {
   const errors = watchForErrors(page);
   const loaded: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/arc-one-headphones/')) loaded.push(request.url().split('/').at(-1) ?? '');
+    if (request.url().includes('/homepod-mini/')) loaded.push(request.url().split('/').at(-1) ?? '');
   });
-  await page.goto('/product/arc-one-headphones', { waitUntil: 'networkidle' });
+  await page.goto('/product/homepod-mini', { waitUntil: 'networkidle' });
   const before = loaded.length;
   const trigger = page.getByRole('button', { name: 'Zoom image 1 of 3' });
   await trigger.focus();
   await page.keyboard.press('Enter');
-  const viewer = page.getByRole('dialog', { name: 'Arc One images' });
+  const viewer = page.getByRole('dialog', { name: 'HomePod mini images' });
   await expect(viewer.getByRole('button', { name: 'Close image view' })).toBeFocused();
-  await expect(viewer.getByRole('img', { name: /three-quarter view/ })).toBeVisible();
+  await expect(viewer.getByRole('img', { name: 'A HomePod mini in White' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   // At most one more file: the same picture at the larger size.
-  expect(loaded.slice(before).filter((name) => !name.startsWith('graphite-1-'))).toEqual([]);
+  expect(loaded.slice(before).filter((name) => !name.startsWith('white-'))).toEqual([]);
   expect(loaded.length - before).toBeLessThanOrEqual(1);
 
   await page.keyboard.press('ArrowRight');
@@ -86,7 +86,7 @@ test('zooms into images with the keyboard', async ({ page }) => {
 });
 
 test('zooms to the point that was clicked, and drags to move around', async ({ page }) => {
-  await page.goto('/product/arc-one-headphones');
+  await page.goto('/product/homepod-mini');
   await page.getByRole('button', { name: 'Zoom image 1 of 3' }).click();
   const viewer = page.getByRole('dialog');
   await expect(viewer.getByRole('img')).toBeVisible();
@@ -105,7 +105,7 @@ test('zooms to the point that was clicked, and drags to move around', async ({ p
 });
 
 test('the page behind an open dialog does not scroll', async ({ page }) => {
-  await page.goto('/product/arc-one-headphones');
+  await page.goto('/product/homepod-mini');
   await page.getByRole('button', { name: 'Zoom image 1 of 3' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.mouse.wheel(0, 800);
@@ -130,8 +130,8 @@ test('reduced motion removes movement but keeps everything working', async ({ pa
 for (const width of [320, 768, 1440]) {
   test(`quick add and zoom fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
-    await page.goto('/product/arc-one-headphones');
-    await page.getByRole('button', { name: 'Zoom image 1 of 3' }).click();
+    await page.goto('/product/iphone-17');
+    await page.getByRole('button', { name: 'Zoom image 1 of 5' }).click();
     await expectNoOverflow(page);
     await expectAccessible(page);
     await page.keyboard.press('Escape');
