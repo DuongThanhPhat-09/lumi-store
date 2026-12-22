@@ -91,6 +91,8 @@ test('swiping changes the image in the gallery and the zoom viewer', async ({ pa
     for (let step = 1; step <= 5; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from + ((to - from) * step) / 5, y }] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
+  // Raw touches do not wait for anything, and the page's code can arrive after the load event.
+  await expect(page.getByRole('button', { name: 'Zoom image 1 of 3' })).toBeVisible();
   await swipe(320, 90, 300);
   await expect(page.getByRole('button', { name: 'Zoom image 2 of 3' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
