@@ -1,6 +1,6 @@
 import type { ProductColor } from '@/types';
 
-/** Read-only summary of the colours a product comes in. */
+/** Read-only summary of the finishes a product comes in. */
 export function ColorDots({ colors }: { colors: ProductColor[] }) {
   if (colors.length < 2) return null;
   return (
