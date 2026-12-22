@@ -37,10 +37,10 @@ describe('quick add from a product card', () => {
   });
 
   it('adds a product with a single color straight away', async () => {
-    const product = pick((candidate) => candidate.colors.length === 1);
+    const product = pick((candidate) => candidate.colors.length === 1 && candidate.options.length === 0);
     show(product);
     await userEvent.click(screen.getByRole('button', { name: `Add to cart: ${product.brand} ${product.name}` }));
-    expect(useCartStore.getState().items).toEqual([{ productId: product.id, colorId: product.colors[0]?.id, quantity: 1 }]);
+    expect(useCartStore.getState().items).toEqual([{ productId: product.id, colorId: product.colors[0]?.id, optionId: '', quantity: 1 }]);
     expect(useUiStore.getState().toast?.action?.to).toBe('/cart');
   });
 

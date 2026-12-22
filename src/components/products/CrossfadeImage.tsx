@@ -43,7 +43,7 @@ export function CrossfadeImage({ image, alt, sizes }: CrossfadeImageProps) {
         onReady={() => {
           setLoaded(layer.src);
         }}
-        className="absolute inset-0 size-full object-contain duration-250"
+        className="absolute inset-0 size-full object-cover duration-250"
       />
     );
   });
