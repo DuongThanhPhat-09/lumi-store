@@ -55,7 +55,7 @@ function ToastCard({ toast, ref }: { toast: Toast; ref?: Ref<HTMLDivElement> }) 
     >
       {toast.image ? (
         <span className="size-11 shrink-0 overflow-hidden rounded-[4px] bg-tile">
-          <Picture image={toast.image} alt="" sizes="44px" priority className="size-full object-contain" />
+          <Picture image={toast.image} alt="" sizes="44px" priority className="size-full object-cover" />
         </span>
       ) : (
         <span className="w-1" />
