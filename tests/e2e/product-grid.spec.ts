@@ -4,10 +4,10 @@ import { expectNoOverflow, WISHLIST_KEY } from './helpers';
 type Layout = 'full' | 'shop' | 'rail';
 
 const GRIDS: { name: string; path: string; region: string | null; layout: Layout }[] = [
-  { name: 'featured', path: '/', region: 'Featured this season', layout: 'full' },
+  { name: 'trending', path: '/', region: 'Trending in this demo', layout: 'full' },
   { name: 'best-sellers', path: '/', region: 'Best sellers', layout: 'rail' },
   { name: 'shop', path: '/shop', region: 'Products', layout: 'shop' },
-  { name: 'related', path: '/product/arc-one-headphones', region: 'More like this', layout: 'full' },
+  { name: 'related', path: '/product/homepod-mini', region: 'You may also like', layout: 'full' },
   { name: 'wishlist', path: '/wishlist', region: null, layout: 'full' },
 ];
 // The sizes people use, and both sides of every breakpoint.
@@ -28,7 +28,7 @@ async function open(page: Page, path: string, region: string | null): Promise<Lo
     ([key, ids]) => {
       localStorage.setItem(key, JSON.stringify({ state: { productIds: ids }, version: 1 }));
     },
-    [WISHLIST_KEY, ['hom-01', 'aud-01', 'com-01', 'wea-01', 'acc-05']] as const,
+    [WISHLIST_KEY, ['airtag', 'homepod-mini', 'macbook-air-15-m4', 'apple-watch-ultra-3', 'iphone-17']] as const,
   );
   await page.goto(path);
   const scope = region ? page.getByRole('region', { name: region, exact: true }) : page.getByRole('main');
@@ -104,13 +104,13 @@ for (const width of WIDTHS) {
       await expectNoOverflow(page);
 
       const cards = await list.getByRole('article').all();
-      // Every featured card, and one card where the same component is used again.
-      for (const card of name === 'featured' ? cards : cards.slice(0, 1)) await expectHoverToWork(card, list, layout);
+      // Every trending card, and one card where the same component is used again.
+      for (const card of name === 'trending' ? cards : cards.slice(0, 1)) await expectHoverToWork(card, list, layout);
 
-      if (name === 'featured' && SCREENSHOT_WIDTHS.includes(width)) {
+      if (name === 'trending' && SCREENSHOT_WIDTHS.includes(width)) {
         await page.waitForLoadState('networkidle');
-        await page.getByRole('region', { name: 'Featured this season' }).screenshot({
-          path: testInfo.outputPath(`featured-${width}.png`),
+        await page.getByRole('region', { name: 'Trending in this demo' }).screenshot({
+          path: testInfo.outputPath(`trending-${width}.png`),
           style: 'header { visibility: hidden !important; }', // The sticky header would cover some cards.
         });
       }
@@ -140,36 +140,65 @@ for (const { name, path, region, layout } of GRIDS) {
 
 test('quick add opens from a hovered card in the three-column layout', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 900 });
-  const list = await open(page, '/', 'Featured this season');
-  const card = list.getByRole('article').nth(2);
+  const list = await open(page, '/', 'Trending in this demo');
+  const card = list.getByRole('article').nth(3);
   await card.hover();
   await card.getByRole('button', { name: /^Quick add/ }).click();
-  await expect(page.getByRole('dialog', { name: /^Choose a color for/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^Choose a version of/ })).toBeVisible();
 });
 
-// Product images are transparent, so two shown at once look like a double exposure.
-test('hovering swaps the image instead of stacking a second one on top', async ({ page }) => {
+// The photos are opaque, so the second one covers the first completely and nothing shows through.
+test('hovering swaps the image and leaving brings the first one back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const list = await open(page, '/', 'Featured this season');
+  const list = await open(page, '/', 'Trending in this demo');
+  let swapped = 0;
   for (const card of await list.getByRole('article').all()) {
     const images = card.locator('img');
     await card.hover();
+    if ((await card.getByRole('link', { name: 'MacBook Air 15-inch (M4)' }).count()) > 0) {
+      // This one has a single photo.
+      await expect(images).toHaveCount(1);
+      continue;
+    }
     await expect(images).toHaveCount(2);
     await expect(images.nth(1)).toHaveCSS('opacity', '1');
-    await expect(images.nth(0)).toHaveCSS('opacity', '0');
+    expect(await images.nth(1).boundingBox()).toEqual(await images.nth(0).boundingBox());
     await page.mouse.move(0, 0);
-    await expect(images.nth(0)).toHaveCSS('opacity', '1');
     await expect(images.nth(1)).toHaveCSS('opacity', '0');
+    await expect(images.nth(0)).toHaveCSS('opacity', '1');
+    swapped += 1;
   }
+  expect(swapped).toBe(7);
 });
 
 test('the first image stays while the second one cannot be loaded', async ({ page }) => {
-  await page.route(/-2-\d+\.webp$/, (route) => route.abort());
+  // The first photo of this product is black-*, the second flat-*.
+  await page.route(/wh-1000xm3\/flat-\d+\.webp$/, (route) => route.abort());
   await page.setViewportSize({ width: 1440, height: 900 });
-  const list = await open(page, '/', 'Featured this season');
-  const card = list.getByRole('article').nth(1);
+  const list = await open(page, '/', 'Trending in this demo');
+  const card = list.getByRole('article').filter({ hasText: 'WH-1000XM3' });
   await card.hover();
   await expect(card.locator('img')).toHaveCount(2);
   await page.waitForTimeout(300);
   await expect(card.locator('img').first()).toHaveCSS('opacity', '1');
+  // The failed one draws nothing over it: no picture, no alternative text and no background.
+  await expect(card.locator('img').nth(1)).toHaveJSProperty('naturalWidth', 0);
+  await expect(card.locator('img').nth(1)).toHaveAttribute('alt', '');
+  await expect(card.locator('img').nth(1)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
+
+for (const width of [320, 768, 1440]) {
+  test(`list view fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const list = await open(page, '/shop?view=list', 'Products');
+    await expectNoOverflow(page);
+    const boxes = await list.getByRole('article').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
+    expect(boxes).toHaveLength(12);
+    expect(new Set(boxes.map((box) => Math.round(box.left))).size, 'columns').toBe(1);
+    boxes.forEach((box, index) => {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(box.top).toBeGreaterThanOrEqual(boxes[index - 1]?.bottom ?? 0);
+    });
+  });
+}
