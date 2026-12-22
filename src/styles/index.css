@@ -1,0 +1,208 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope/index.css';
+
+/* Arial, reshaped to take up the same room as Manrope, so text does not move when the web font arrives. */
+@font-face {
+  font-family: 'Manrope Fallback';
+  src: local('Arial'), local('Roboto'), local('Helvetica Neue');
+  font-weight: 100 550;
+  size-adjust: 104.1%;
+  ascent-override: 102.4%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Manrope Fallback';
+  src: local('Arial Bold'), local('Roboto Bold'), local('Helvetica Neue Bold');
+  font-weight: 551 900;
+  size-adjust: 98%;
+  ascent-override: 108.8%;
+  descent-override: 30.6%;
+  line-gap-override: 0%;
+}
+
+/* Viewports with room for the whole filter panel below the header. */
+@custom-variant tall (@media (min-height: 45rem));
+/* Viewports too short for a dialog with a pinned footer: landscape phones and high zoom. */
+@custom-variant short (@media (max-height: 30rem));
+/* Narrow for the text size. Never matches from 320px up at the default font size, because media queries follow the browser font setting. */
+@custom-variant big-text (@media (width < 19.9rem));
+
+@theme {
+  --color-canvas: #fafaf8;
+  --color-surface: #ffffff;
+  --color-tile: #f1f0ed;
+  --color-ink: #171717;
+  --color-muted: #737373;
+  --color-soft: #525252; /* secondary text on tinted tiles, where muted falls below 4.5:1 */
+  --color-line: #e5e5e5;
+  --color-control: #8a8a86; /* 3:1 boundary for inputs and checkboxes */
+  --color-accent: #4f46e5;
+  --color-accent-deep: #4338ca;
+  --color-night: #17171b;
+  --color-danger: #b42318;
+
+  --font-sans: 'Manrope Variable', 'Manrope Fallback', ui-sans-serif, system-ui, sans-serif;
+
+  /* The vw limits hold long words inside a phone screen when the browser font is large. They never apply at the default size. */
+  --text-display: clamp(min(2.625rem, 14.5vw), 1.4rem + 4.6vw, 5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.045em;
+  --text-title: clamp(min(1.875rem, 12vw), 1.35rem + 1.9vw, 3rem);
+  --text-title--line-height: 1.08;
+  --text-title--letter-spacing: -0.035em;
+  --text-heading: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: -0.02em;
+
+  --radius-tile: 6px;
+  --radius-control: 6px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-width: 320px;
+  }
+  :root:has(dialog:modal) {
+    overflow: hidden;
+  }
+  h1, h2, h3 {
+    font-weight: 600;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button, summary, label[for], select {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  main:focus {
+    outline: none;
+  }
+  dialog {
+    color: inherit;
+  }
+}
+
+/* The 5vw keeps large text from widening the margins. At the default size it is never the smaller value. */
+@utility shell {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(min(1rem, 5vw), 4vw, 3.5rem);
+}
+
+@utility section-gap {
+  padding-block: clamp(4rem, 8vw, 7.5rem);
+}
+
+/* Small screens: two columns while each has room for a card, otherwise one. The 34% keeps a third from fitting. Wider layouts set their own count. */
+@utility product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8rem, 34%)), 1fr));
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Lets the backdrop of a render melt into the page instead of ending in a visible square. */
+@utility soft-edges {
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+
+/* Dual-thumb price slider: two native ranges share one track. */
+@utility range-thumb {
+  appearance: none;
+  background: none;
+  pointer-events: none;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    border: 2px solid var(--color-ink);
+    cursor: grab;
+  }
+  &::-moz-range-thumb {
+    pointer-events: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    border: 2px solid var(--color-ink);
+    cursor: grab;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  &:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* The small-screen purchase bar reserves its own space, so it never covers the end of the page, a toast or a focused control. */
+@media (width < 64rem) {
+  :root:has([data-buy-bar]) {
+    scroll-padding-bottom: 5.5rem;
+    body { padding-bottom: 4.5rem; }
+    .toaster { bottom: 4.5rem; }
+  }
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+}
+@keyframes rise-in {
+  from { transform: translateY(14px); }
+}
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+}
+
+.page-enter { animation: page-in 0.35s ease-out; }
+/* Moves but never hides, so it cannot delay the first or largest paint. */
+.rise-in { animation: rise-in 0.8s var(--ease-out-soft) backwards; }
+.buy-bar { animation: slide-up 0.3s var(--ease-out-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
