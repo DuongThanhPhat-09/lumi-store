@@ -101,6 +101,13 @@ test('the price slider works from the keyboard and keeps focus', async ({ page }
 
 test('selects a color, adds to cart and changes the quantity', async ({ page }) => {
   await page.goto('/product/arc-one-headphones');
+  // The choice shows at once. If it waited for the router, the old color would flick back first.
+  expect(
+    await page.getByRole('radio', { name: 'Indigo' }).evaluate((radio: HTMLInputElement) => {
+      radio.click();
+      return radio.checked;
+    }),
+  ).toBe(true);
   await page.getByRole('radio', { name: 'Sand' }).check();
   await expect(page.getByRole('img', { name: /Arc One in Sand/ }).first()).toHaveAttribute('src', /sand-1/);
   await page.getByRole('button', { name: 'Show image 2 of 3' }).click();

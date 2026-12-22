@@ -17,7 +17,8 @@ export function useProductSelection(product: Product) {
     quantity: clampQuantity(requested, max),
     setQuantity: setRequested,
     selectColor: (next: ProductColor) => {
-      setParams({ color: next.id }, { replace: true, preventScrollReset: true });
+      // Without flushSync the router may render this later, and the radio button would flick back to the old color first.
+      setParams({ color: next.id }, { replace: true, preventScrollReset: true, flushSync: true });
     },
   };
 }
