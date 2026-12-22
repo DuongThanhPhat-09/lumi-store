@@ -1,0 +1,15 @@
+{
+  "name": "lumi-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Offline 3D studio that renders the LUMI Store product imagery. Not part of the website build.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
+  }
+}
