@@ -17,6 +17,7 @@ const names = (page: Page) => products(page).getByRole('heading', { level: 2 }).
 test.describe('pagination', () => {
   test('next, previous and numbers change the address, the products and the position', async ({ page }) => {
     await page.goto('/shop');
+    await expect(count(page)).toHaveText(ALL_PRODUCTS);
     const first = await names(page);
     await expect(pages(page).getByRole('link', { name: 'Previous page' })).toHaveAttribute('aria-disabled', 'true');
     await expect(pages(page).getByRole('link', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -64,8 +65,9 @@ test.describe('pagination', () => {
     await expect(count(page)).toHaveText('44 products, showing 13 to 24');
     await expect(page.getByLabel('Sort products')).toHaveValue('price-asc');
     const shown = await names(page);
+    expect(shown).toHaveLength(12);
     await page.reload();
-    expect(await names(page)).toEqual(shown);
+    await expect.poll(() => names(page)).toEqual(shown);
   });
 
   test('changing a filter, the order or the page size starts again on page one', async ({ page }) => {
