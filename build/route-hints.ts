@@ -9,6 +9,8 @@ const PAGES: Record<string, string> = {
   cart: 'CartPage',
   checkout: 'CheckoutPage',
   'order-confirmation': 'OrderConfirmationPage',
+  account: 'AccountPage',
+  'image-credits': 'ImageCreditsPage',
   wishlist: 'WishlistPage',
   about: 'AboutPage',
 };
@@ -23,23 +25,21 @@ function preload(hints: RouteHints, chunks: Record<string, string[]>) {
     for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value);
     document.head.append(link);
   };
-  const image = (srcSet: string, sizes: string, media = 'all') => {
-    add({ rel: 'preload', as: 'image', fetchpriority: 'high', imagesrcset: srcSet, imagesizes: sizes, media });
-  };
-  const product = (slug: string, color: string, sizes: string) => {
-    image(hints.productWidths.map((width) => `/images/products/${slug}/${color}-1-${width}.webp ${width}w`).join(', '), sizes);
+  const image = (srcSet: string, sizes: string) => {
+    if (srcSet) add({ rel: 'preload', as: 'image', fetchpriority: 'high', imagesrcset: srcSet, imagesizes: sizes });
   };
 
   const [segment = '', slug = ''] = location.pathname.split('/').filter(Boolean);
   // An address such as /constructor would otherwise find what every object inherits.
   const files = Object.hasOwn(chunks, segment) ? chunks[segment] : undefined;
   for (const href of files ?? []) add({ rel: 'modulepreload', href });
-  if (!segment) for (const { srcSet, sizes, media } of hints.hero) image(srcSet, sizes, media);
-  if (segment === 'shop' && !location.search) product(hints.shopSlug, hints.colors[hints.shopSlug]?.[0] ?? '', hints.cardSizes);
-  const colors = segment === 'product' ? hints.colors[slug] : undefined;
-  if (colors?.[0]) {
-    const asked = new URLSearchParams(location.search).get('color') ?? '';
-    product(slug, colors.includes(asked) ? asked : colors[0], hints.productSizes);
+  if (!segment) image(hints.hero.srcSet, hints.hero.sizes);
+  if (segment === 'shop' && !location.search) image(hints.shop.srcSet, hints.shop.sizes);
+  const photos = segment === 'product' && Object.hasOwn(hints.photos, slug) ? hints.photos[slug] : undefined;
+  if (photos) {
+    const color = new URLSearchParams(location.search).get('color') ?? '';
+    const photo = Object.hasOwn(photos, color) ? photos[color] : photos[''];
+    if (photo) image([240, 480, 900, 1400].map((width) => `/images/products/${slug}/${photo}-${width}.webp ${width}w`).join(', '), hints.productSizes);
   }
 }
 
