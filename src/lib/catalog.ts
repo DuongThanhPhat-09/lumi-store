@@ -1,5 +1,5 @@
 import { products } from '@/data/products';
-import type { Product, ProductColor, StockStatus } from '@/types';
+import type { Product, ProductColor, ProductOption, StockStatus } from '@/types';
 
 export const LOW_STOCK_THRESHOLD = 5;
 
@@ -9,22 +9,40 @@ const byId = new Map(products.map((product) => [product.id, product]));
 export const getProductBySlug = (slug: string | undefined): Product | undefined => (slug ? bySlug.get(slug) : undefined);
 export const getProductById = (id: string): Product | undefined => byId.get(id);
 export const getColor = (product: Product, colorId: string | null | undefined): ProductColor | undefined => product.colors.find((color) => color.id === colorId);
+export const getOption = (product: Product, optionId: string | null | undefined): ProductOption | undefined => product.options.find((option) => option.id === optionId);
 
 export function stockStatus(stock: number): StockStatus {
   if (stock <= 0) return 'out-of-stock';
   return stock <= LOW_STOCK_THRESHOLD ? 'low-stock' : 'in-stock';
 }
 
-export const isAvailable = (product: Product): boolean => product.colors.some((color) => color.stock > 0);
+/** Sample units of one finish in one configuration. */
+export const variantStock = (color: ProductColor, option?: ProductOption): number => (option?.soldOut ? 0 : color.stock);
 
-/** The first colour that can be bought, falling back to the first colour listed. */
+export const isAvailable = (product: Product): boolean => product.colors.some((color) => color.stock > 0) && (product.options.length === 0 || product.options.some((option) => !option.soldOut));
+
+/** The first finish that can be bought, falling back to the first one listed. */
 export function defaultColor(product: Product): ProductColor {
   const color = product.colors.find((candidate) => candidate.stock > 0) ?? product.colors[0];
-  if (!color) throw new Error(`Product ${product.slug} has no colours`);
+  if (!color) throw new Error(`Product ${product.slug} has no finish`);
   return color;
 }
 
-export const brands: string[] = [...new Set(products.map((product) => product.brand))].sort();
+/** The first configuration that can be bought. Undefined for products that come in one configuration only. */
+export const defaultOption = (product: Product): ProductOption | undefined => product.options.find((option) => !option.soldOut) ?? product.options[0];
+
+/** The sample price of a configuration, and what it was before the demo discount. */
+export const priceOf = (product: Product, option?: ProductOption): { price: number; originalPrice?: number } => ({
+  price: product.price + (option?.extra ?? 0),
+  ...(product.originalPrice !== undefined && { originalPrice: product.originalPrice + (option?.extra ?? 0) }),
+});
+
+/** Whole percent off the base configuration. Zero without a demo discount. */
+export const discountPercent = (product: Product): number => (product.originalPrice === undefined ? 0 : Math.round((1 - product.price / product.originalPrice) * 100));
+
+export const fullName = (product: Product): string => `${product.brand} ${product.name}`;
+
+export const brands: string[] = [...new Set(products.map((product) => product.brand))].sort((a, b) => a.localeCompare(b));
 
 /** Step of the price filter, in dollars. */
 export const PRICE_STEP = 25;
@@ -34,11 +52,12 @@ export const priceBounds = {
   max: Math.ceil(Math.max(...products.map((product) => product.price)) / PRICE_STEP) * PRICE_STEP,
 } as const;
 
-/** Same category first, then shared keywords, then rating. Sold-out products are skipped. */
+/** Same type and category first, then the brand and shared keywords, then rating. Sold-out products are skipped. */
 export function relatedProducts(product: Product, limit = 4): Product[] {
   const score = (candidate: Product) =>
+    (candidate.type === product.type ? 4 : 0) +
     (candidate.category === product.category ? 4 : 0) +
-    (candidate.brand === product.brand ? 1 : 0) +
+    (candidate.brand === product.brand ? 2 : 0) +
     candidate.keywords.filter((keyword) => product.keywords.includes(keyword)).length;
   return products
     .filter((candidate) => candidate.id !== product.id && isAvailable(candidate))
