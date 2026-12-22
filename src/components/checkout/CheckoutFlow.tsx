@@ -2,16 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
 import { useNavigate } from 'react-router';
+import { CouponForm } from '@/components/cart/CouponForm';
 import { TotalsList } from '@/components/cart/TotalsList';
 import { useCart } from '@/hooks/use-cart';
 import { addressSchema, contactSchema, type AddressDetails, type ContactDetails, type DeliveryDetails } from '@/lib/checkout-schema';
-import { createDemoReference } from '@/lib/order-reference';
+import { findCoupon } from '@/lib/coupons';
+import { createDemoOrder } from '@/lib/orders';
 import { useCartStore } from '@/stores/cart-store';
 import { useOrderStore } from '@/stores/order-store';
+import type { PaymentMethodId } from '@/types';
 import { AddressStep } from './AddressStep';
 import { ContactStep } from './ContactStep';
 import { DeliveryStep } from './DeliveryStep';
 import { OrderItems } from './OrderItems';
+import { PaymentStep } from './PaymentStep';
 import { ReviewStep } from './ReviewStep';
 import { StepIndicator } from './StepIndicator';
 import { CHECKOUT_STEPS, type StepIndex } from './steps';
@@ -39,8 +43,9 @@ export function CheckoutFlow() {
   const [contact, setContact] = useState<ContactDetails>();
   const [address, setAddress] = useState<AddressDetails>();
   const [delivery, setDelivery] = useState<DeliveryDetails>({ method: 'standard' });
+  const [payment, setPayment] = useState<PaymentMethodId>('card');
   const { lines, totals } = useCart(delivery.method);
-  const setOrder = useOrderStore((state) => state.setOrder);
+  const place = useOrderStore((state) => state.place);
   const navigate = useNavigate();
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -55,7 +60,7 @@ export function CheckoutFlow() {
   }, [step]);
 
   // Where the shopper can jump to: everything already completed, plus the step after it.
-  const reachable: StepIndex = !contact ? 0 : !address ? 1 : 3;
+  const reachable: StepIndex = !contact ? 0 : !address ? 1 : 4;
 
   /** Going forward checks every form on the way and stops at the first problem, so Review always shows what was typed last. */
   const goTo = async (target: StepIndex) => {
@@ -74,7 +79,7 @@ export function CheckoutFlow() {
 
   const placeOrder = async () => {
     // The confirmation page empties the cart once it is on screen.
-    setOrder({ reference: createDemoReference(), lines, totals, delivery: delivery.method }, useCartStore.getState().items);
+    place(createDemoOrder({ lines, totals, delivery: delivery.method, payment }), useCartStore.getState().items);
     await navigate('/order-confirmation', { replace: true });
   };
 
@@ -94,7 +99,7 @@ export function CheckoutFlow() {
             {step === 0 && (
               <ContactStep
                 form={contactForm}
-                onContinue={() => void goTo(address ? 3 : 1)}
+                onContinue={() => void goTo(address ? 4 : 1)}
               />
             )}
             {step === 1 && (
@@ -109,6 +114,7 @@ export function CheckoutFlow() {
             {step === 2 && (
               <DeliveryStep
                 subtotal={totals.subtotal}
+                freeDelivery={findCoupon(totals.coupon)?.freeShipping ?? false}
                 defaultValues={delivery}
                 onChange={setDelivery}
                 onBack={() => {
@@ -120,18 +126,31 @@ export function CheckoutFlow() {
                 }}
               />
             )}
-            {step === 3 && contact && address && (
-              <ReviewStep contact={contact} address={address} method={delivery.method} lines={lines} totals={totals} onEdit={setStep} onPlaceOrder={placeOrder} />
+            {step === 3 && (
+              <PaymentStep
+                value={payment}
+                onChange={setPayment}
+                onBack={() => {
+                  setStep(2);
+                }}
+                onContinue={() => void goTo(4)}
+              />
+            )}
+            {step === 4 && contact && address && (
+              <ReviewStep contact={contact} address={address} method={delivery.method} payment={payment} lines={lines} totals={totals} onEdit={setStep} onPlaceOrder={placeOrder} />
             )}
           </div>
         </div>
-        {step < 3 && (
+        {step < 4 && (
           <section aria-labelledby="checkout-summary" className="rounded-tile border border-line bg-surface p-[min(1.5rem,7.5vw)] sm:p-8 lg:sticky lg:top-24">
             <h2 id="checkout-summary" className="text-heading">
               Your order
             </h2>
             <OrderItems lines={lines} />
-            <TotalsList totals={totals} shippingLabel={step === 2 ? 'Shipping' : 'Estimated shipping'} />
+            <div className="mb-6 border-y border-line py-5">
+              <CouponForm subtotal={totals.subtotal} />
+            </div>
+            <TotalsList totals={totals} shippingLabel={step >= 2 ? 'Shipping' : 'Estimated shipping'} />
           </section>
         )}
       </div>

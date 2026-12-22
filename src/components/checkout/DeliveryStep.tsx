@@ -7,6 +7,8 @@ import { StepActions } from './StepActions';
 
 interface DeliveryStepProps {
   subtotal: number;
+  /** A demo code covers the delivery. */
+  freeDelivery: boolean;
   defaultValues: DeliveryDetails;
   /** Fires on selection so the order total updates straight away. */
   onChange: (values: DeliveryDetails) => void;
@@ -14,7 +16,7 @@ interface DeliveryStepProps {
   onComplete: (values: DeliveryDetails) => void;
 }
 
-export function DeliveryStep({ subtotal, defaultValues, onChange, onBack, onComplete }: DeliveryStepProps) {
+export function DeliveryStep({ subtotal, freeDelivery, defaultValues, onChange, onBack, onComplete }: DeliveryStepProps) {
   const { register, handleSubmit } = useForm<DeliveryDetails>({ resolver: zodResolver(deliverySchema), defaultValues });
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onComplete)(event)}>
@@ -22,7 +24,7 @@ export function DeliveryStep({ subtotal, defaultValues, onChange, onBack, onComp
         <legend className="sr-only">Choose a delivery method</legend>
         <div className="grid gap-3">
           {DELIVERY_METHODS.map((method) => {
-            const cost = shippingCost(subtotal, method.id);
+            const cost = freeDelivery ? 0 : shippingCost(subtotal, method.id);
             return (
               <label
                 key={method.id}
@@ -49,7 +51,7 @@ export function DeliveryStep({ subtotal, defaultValues, onChange, onBack, onComp
         </div>
       </fieldset>
       <p className="mt-5 text-sm text-muted">Standard delivery is free from {formatPrice(FREE_SHIPPING_THRESHOLD)}. Estimates are illustrative, as nothing ships from this demo.</p>
-      <StepActions submitLabel="Review order" onBack={onBack} />
+      <StepActions submitLabel="Continue to payment" onBack={onBack} />
     </form>
   );
 }

@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { TotalsList } from '@/components/cart/TotalsList';
 import { deliveryMethod } from '@/lib/cart';
+import { paymentMethod } from '@/lib/orders';
 import { findCountry, type AddressDetails, type ContactDetails } from '@/lib/checkout-schema';
-import type { CartLine, CartTotals, DeliveryMethodId } from '@/types';
+import type { CartLine, CartTotals, DeliveryMethodId, PaymentMethodId } from '@/types';
 import { OrderItems } from './OrderItems';
 import type { StepIndex } from './steps';
 
@@ -11,6 +12,7 @@ interface ReviewStepProps {
   contact: ContactDetails;
   address: AddressDetails;
   method: DeliveryMethodId;
+  payment: PaymentMethodId;
   lines: CartLine[];
   totals: CartTotals;
   onEdit: (step: StepIndex) => void;
@@ -31,7 +33,7 @@ function Summary({ title, onEdit, children }: { title: string; onEdit: () => voi
   );
 }
 
-export function ReviewStep({ contact, address, method, lines, totals, onEdit, onPlaceOrder }: ReviewStepProps) {
+export function ReviewStep({ contact, address, method, payment, lines, totals, onEdit, onPlaceOrder }: ReviewStepProps) {
   const [placing, setPlacing] = useState(false);
   const delivery = deliveryMethod(method);
   return (
@@ -68,6 +70,15 @@ export function ReviewStep({ contact, address, method, lines, totals, onEdit, on
           <p>{delivery.name}</p>
           <p className="text-muted">{delivery.estimate}</p>
         </Summary>
+        <Summary
+          title="Demo payment"
+          onEdit={() => {
+            onEdit(3);
+          }}
+        >
+          <p>{paymentMethod(payment).name}</p>
+          <p className="text-muted">Simulated. No money moves.</p>
+        </Summary>
       </div>
       <h3 className="mt-10 text-heading">Items</h3>
       <OrderItems lines={lines} />
@@ -83,7 +94,7 @@ export function ReviewStep({ contact, address, method, lines, totals, onEdit, on
         >
           Place demo order
         </Button>
-        <p className="text-center text-sm text-muted">No payment details are requested, and no payment will be taken.</p>
+        <p className="text-center text-sm text-muted">This saves a demo order on this device. No payment will be taken, and nothing will be shipped.</p>
       </div>
     </div>
   );
