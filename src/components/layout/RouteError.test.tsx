@@ -33,7 +33,7 @@ it('keeps the header and footer when a page fails, and does not show the technic
 it('leads to a working page', async () => {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/about'] })} />);
   await userEvent.click(await screen.findByRole('link', { name: 'Go to homepage' }));
-  expect(await screen.findByRole('heading', { level: 1, name: /Designed/ })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: /thoughtfully chosen/ })).toBeInTheDocument();
   expect(screen.queryByText('This page did not load')).not.toBeInTheDocument();
   expect(screen.getByRole('main')).toHaveFocus();
 });
