@@ -11,6 +11,9 @@ vi.stubGlobal(
   },
 );
 
+// jsdom has no media queries either. None of them match, unless a test says so.
+vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+
 beforeEach(() => {
   localStorage.clear();
 });
