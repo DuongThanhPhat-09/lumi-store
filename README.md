@@ -1,21 +1,24 @@
 # LUMI Store
 
-A premium electronics storefront built with React and TypeScript. It covers the full shopping journey, from browsing to a demo order confirmation, and runs entirely in the browser.
+A complete electronics storefront built with React and TypeScript. It covers the whole shopping journey, from browsing 131 real products to a demo order with its own history page, and runs entirely in the browser.
 
-> LUMI Store is a portfolio demonstration. The brands, products, prices, ratings and stock levels are fictional. No payment is taken, and nothing you type is sent anywhere.
+> **LUMI Store is a portfolio demonstration, not a shop.** The products and their specifications are real. The prices, discounts, stock, ratings and reviews are sample data. No payment is taken, there is no real account, and nothing you type is sent anywhere. LUMI is not affiliated with or endorsed by any brand shown.
 
 ![LUMI Store homepage](docs/screenshots/home.jpg)
 
 ## Features
 
-- **Catalog:** 38 products in 6 categories, with 91 color variants and stock tracked per color.
-- **Shop:** search, filters with live product counts, four sort orders, removable filter chips, and a shareable URL for every view. Back and forward step through filter changes.
-- **Product pages:** image gallery with full-screen zoom, color selection, stock-limited quantity, specifications and related products. Small screens get a purchase bar while the main buttons are out of view.
-- **Quick add:** adds from any product card, and asks for a color first when there is a choice.
-- **Cart and wishlist:** saved on the device and checked against the catalog every time they load.
-- **Demo checkout:** contact, address, delivery and review steps with inline validation.
-- **Instant search:** full keyboard control and optional recent searches.
-- **Smart Product Finder:** reads requests such as "Headphones under $200 without ANC" using fixed rules. It tells required, refused and optional features apart, and says so when the product data cannot confirm a condition. It does not use AI.
+- **Catalog:** 131 real products from 24 brands in 8 categories, with finishes, storage options and specifications. Every product links to the source its specifications were checked against.
+- **Homepage:** a hero with a five-product carousel, categories, campaigns, trending products, new arrivals, brands, offers, best sellers, recommendations and a demo newsletter form.
+- **Shop:** search, grid and list view, six sort orders, and filters for category, brand, price, rating, discount and availability with live counts.
+- **Pagination:** 12, 24 or 48 products per page. The address holds everything, for example `/shop?brand=apple&page=2&sort=price-asc`, so views can be shared, and Back and Forward restore the page and the scroll position.
+- **Product pages:** gallery with full-screen zoom, finishes, storage options that change the price, stock limits, Buy now, specifications, demo delivery and return information, reviews, related and recently viewed products.
+- **Cart and demo codes:** `LUMI10`, `WELCOME15` (from $200) and `FREESHIP`, with the reason shown when a code does not apply.
+- **Demo checkout in six steps:** contact, address, delivery, payment choice, review and confirmation.
+- **Demo account:** one made-up shopper with saved addresses, order history, a status timeline you step through yourself, and reordering.
+- **Reviews:** sample reviews with a rating distribution, filter and sorting, and a form that saves your own review on your device.
+- **Search:** suggestions for products, brands and categories, recent searches and full keyboard control.
+- **Smart Product Finder:** reads requests such as "Samsung phone with 256GB storage" or "Headphones under $200 without ANC" using fixed rules. It says so when the product data cannot confirm a condition. It does not use AI.
 - **Responsive layout:** checked from 320 to 2560 pixels wide.
 
 ## Screenshots
@@ -26,11 +29,15 @@ A premium electronics storefront built with React and TypeScript. It covers the 
 
 | Quick add | Image zoom |
 | --- | --- |
-| ![Choosing a color in the quick add panel](docs/screenshots/quick-add.jpg) | ![Full-screen image zoom](docs/screenshots/zoom.jpg) |
+| ![Choosing a version in the quick add panel](docs/screenshots/quick-add.jpg) | ![Full-screen image zoom](docs/screenshots/zoom.jpg) |
 
 | Cart | Checkout |
 | --- | --- |
-| ![Cart page](docs/screenshots/cart.jpg) | ![Demo checkout](docs/screenshots/checkout.jpg) |
+| ![Cart page with a demo code](docs/screenshots/cart.jpg) | ![Payment step of the demo checkout](docs/screenshots/checkout.jpg) |
+
+| Demo order |
+| --- |
+| ![Demo order with its status timeline](docs/screenshots/order.jpg) |
 
 | Smart Product Finder | About |
 | --- | --- |
@@ -120,70 +127,87 @@ The policy is tested in the browser tests. The headers were only tried on a loca
 src/
   app/          Router and the lazily loaded animation features
   components/   Interface, grouped by feature (cart, checkout, finder, products, ...)
-  data/         Product catalog and categories
+  data/         Product catalog, categories and photo credits
   hooks/        Shared behavior, such as filters kept in the URL
   lib/          Pure logic: filtering, cart math, validation, finder rules
   pages/        One file per route
-  stores/       Zustand stores
+  stores/       Zustand stores, saved on the device
 tests/e2e/      Browser tests
-public/images/  Product and scene images
+public/images/  Product photos
 build/          Build plugins: preloading, link previews and the content policy
-studio/         Offline 3D tool that rendered the images; not part of the site
+studio/         3D tool that made the images of V1; no longer used by the site
 ```
 
-- **The URL holds the filters.** Shop filters and the selected color live in the address, so views can be shared and survive a refresh.
-- **Saved data is not trusted.** The cart stores only product, color and quantity. Prices come from the catalog. Unknown or sold-out items are dropped and quantities are limited to stock.
+- **The URL holds the view.** Shop filters, page, layout, and the selected finish and storage live in the address, so views can be shared and survive a refresh.
+- **Saved data is not trusted.** The cart stores only the product, its version, the quantity and a demo code. Prices come from the catalog. Unknown or sold-out items are dropped and quantities are limited to stock.
 - **Checkout details stay in memory.** Contact and address details are held by the checkout page and discarded when you leave it.
 - **Business rules are separate from the interface.** Everything in `lib/` can be tested without rendering a page.
 
-### Images
+## Sample data
 
-All product images are original 3D renders made for this project. To render them again:
+| Shown in the store | What it is |
+| --- | --- |
+| Product names and specifications | Real. Each product page names its source: the manufacturer where possible, otherwise Wikipedia, a review or a retailer. Details can differ by region |
+| Prices and discounts | Made up for this demo. They are not official or current prices |
+| Stock, "Trending", "Best sellers" | Made up. Nothing is counted |
+| Ratings and reviews | Made up and labeled as samples. No customer wrote them |
+| Delivery, returns, demo codes | Examples of how a store could present them |
+| "Recommended for you" | Based on what you viewed or saved on this device |
 
-```bash
-cd studio
-npm install
-npm run render
-```
+## Product photos
+
+All 227 photos come from [Wikimedia Commons](https://commons.wikimedia.org/), where their authors published them under a free license or in the public domain. None was generated or taken from a manufacturer or retailer. Every photo shows the exact model it is listed under.
+
+- **Credits:** author, license and source of every photo are in [IMAGE_CREDITS.md](IMAGE_CREDITS.md), on the `/image-credits` page and below each photo in the gallery.
+- **Changes:** cropped to a square, resized to four widths and saved as WebP. Some photos were extended at the edges with a blurred copy of their background. The five photos in the homepage carousel also had their background removed.
+- **ShareAlike:** most photos are under CC BY-SA. The edited versions stay under that license, so keep the credits if you reuse them.
+- **Placeholder:** a product without a licensed photo would show a labeled placeholder. No product in this version needs it.
 
 ## Performance
 
-Median of three Lighthouse 13.9 runs per page, against local production builds on the same machine. A deployed site will differ, because the network and host are different.
+Median of three Lighthouse 13.9 runs per page, against a local production build. A deployed site will differ, because the network and host are different.
 
-| Page | Score, V1.0 | Score, V1.3 | LCP, V1.0 | LCP, V1.3 | Accessibility | SEO | CLS | Blocking time |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Homepage, mobile | 92 | 100 | 3.3 s | 1.3 s | 100 | 100 | 0.00 | 13 ms |
-| Homepage, desktop | 100 | 100 | 0.8 s | 0.4 s | 100 | 100 | 0.00 | 0 ms |
-| Product page, mobile | 95 | 100 | 2.9 s | 1.9 s | 100 | 100 | 0.00 | 0 ms |
-| Shop, mobile | 91 | 100 | 3.5 s | 1.2 s | 100 | 100 | 0.00 | 0 ms |
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS | Blocking time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Homepage, mobile | 100 | 100 | 100 | 100 | 1.7 s | 0.00 | 43 ms |
+| Homepage, desktop | 100 | 100 | 100 | 100 | 0.4 s | 0.00 | 0 ms |
+| Product page, mobile | 100 | 100 | 100 | 100 | 1.1 s | 0.00 | 3 ms |
+| Shop, mobile | 100 | 100 | 100 | 100 | 1.1 s | 0.00 | 3 ms |
 
-LCP (Largest Contentful Paint) is the time until the main content is visible. The last four columns are for V1.3. What made the difference:
+LCP (Largest Contentful Paint) is the time until the main content is visible. In V1.3, with a far smaller catalog, the homepage took 1.3 s. What keeps the store fast:
 
-- **No hidden first paint.** The headline used to fade in from transparent, which delayed the largest paint. It now moves without ever being hidden.
+- **No hidden first paint.** The headline moves in without ever being transparent.
 - **Preloading by address.** A small inline script starts loading the current page's code and its one main image before the app runs.
 - **Animation code waits.** It loads once the page has settled, or as soon as someone interacts.
 - **Smaller images.** Thumbnails have their own 240-pixel size, and image sizes match the layout.
+- **Separate files.** Libraries, the catalog and the photo credits are split from the page code, and every page loads on demand.
 - **A matched fallback font.** Text does not move when the web font arrives.
 
-The trade-off is a slightly later first paint on mobile: about 0.9 s, up from 0.8 s. Lighthouse cannot measure how quickly the page responds to real visitors, so blocking time stands in for it.
+Lighthouse cannot measure how quickly the page responds to real visitors, so blocking time stands in for it.
 
 ## Accessibility
 
 Automated axe checks run on every page and overlay, and browser tests cover keyboard use, focus handling and reduced motion. The site has not been tested with a screen reader, so no WCAG conformance is claimed.
 
-## Tested browsers
+## Test results
 
-| Browser | Status in V1.3 |
+Last run for V2.0, on Windows 11:
+
+| Check | Result |
 | --- | --- |
-| Microsoft Edge (Chromium) | Full browser test suite passes, on desktop and with phone emulation |
-| Firefox | Not tested yet. The test setup is ready |
-| Safari (WebKit) | Not tested yet. The test setup is ready |
+| Type check and ESLint | No errors |
+| Unit and component tests | 359 of 359 passed |
+| Browser tests in Microsoft Edge | 174 of 174 passed: 164 on desktop, 10 with phone emulation |
+| Firefox and Safari (WebKit) | Not tested yet. The test setup is ready |
 
 ## Demo limitations
 
-- There are no accounts, payments, order processing, email or server.
-- A demo order is lost when the page is refreshed. Its `DEMO-` reference is not a real order number.
-- Stock levels are fixed and do not go down after an order.
-- Shipping follows a simple demo policy: standard is $8, or free from $100, and express is $24. Tax is not calculated.
-- The newsletter form only checks the address format.
-- The Smart Product Finder understands a fixed English vocabulary. Screen sizes, memory and other measurements are recognised but not used to filter, and prices are only read in US dollars.
+- **No server.** There is no real sign-in, payment, order processing or email.
+- **Checkout:** the payment step is only a choice between a card demonstration, cash on delivery and bank transfer. It has no fields for card details. Contact and address details stay in memory and are discarded after the order.
+- **Account:** "Continue as Demo Shopper" switches on one made-up identity. It never asks for a password, and you cannot enter your own profile or addresses.
+- **Saved data:** cart, wishlist, demo orders, reviews and recently viewed products exist only in the browser you used. Clearing its data deletes them.
+- **Orders:** a `DEMO-` reference is not a real order number. The status moves only when you press the button. There is no tracking.
+- **Stock** does not go down after an order.
+- **Shipping** follows a simple demo policy: standard is $8, or free from $100, and express is $24. Tax is not calculated.
+- **Photos** were taken by many different people, so backgrounds and light vary. Not every finish has its own photo, and the page says when the photo shows a different one. Some finishes are listed "As pictured", because the source does not name the color.
+- **Smart Product Finder** understands a fixed English vocabulary and reads prices only in US dollars.
