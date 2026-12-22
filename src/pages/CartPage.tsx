@@ -1,5 +1,6 @@
 import { ButtonLink } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
+import { CouponForm } from '@/components/cart/CouponForm';
 import { CartLineItem } from '@/components/cart/CartLineItem';
 import { FreeShippingNote } from '@/components/cart/FreeShippingNote';
 import { TotalsList } from '@/components/cart/TotalsList';
@@ -37,6 +38,7 @@ export default function CartPage() {
             Summary
           </h2>
           <div className="mt-6 flex flex-col gap-6">
+            <CouponForm subtotal={totals.subtotal} />
             <TotalsList totals={totals} />
             <FreeShippingNote subtotal={totals.subtotal} />
             <div className="flex flex-col gap-3">
@@ -49,7 +51,7 @@ export default function CartPage() {
             </div>
             <p className="text-sm leading-relaxed text-muted">
               Demo shipping policy: standard delivery is {formatPrice(deliveryMethod('standard').price)}, or free from {formatPrice(FREE_SHIPPING_THRESHOLD)}. Express is{' '}
-              {formatPrice(deliveryMethod('express').price)} on any order. Tax is not calculated in this demo.
+              {formatPrice(deliveryMethod('express').price)} on any order. Prices are sample prices, and tax is not calculated.
             </p>
           </div>
         </section>

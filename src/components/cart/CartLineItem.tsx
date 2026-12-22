@@ -2,9 +2,9 @@ import { Link } from 'react-router';
 import { Picture } from '@/components/common/Picture';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { focusNeighbor } from '@/lib/focus-neighbor';
-import { MAX_PER_LINE, maxQuantity } from '@/lib/cart';
+import { MAX_PER_LINE, maxQuantity, variantName } from '@/lib/cart';
 import { formatPrice } from '@/lib/format';
-import { productAlt, productImage } from '@/lib/images';
+import { variantAlt, variantImage } from '@/lib/images';
 import { useCartStore } from '@/stores/cart-store';
 import type { CartLine } from '@/types';
 
@@ -18,14 +18,15 @@ interface CartLineItemProps {
 export function CartLineItem({ line, headingLevel: Heading = 'h3', onNavigate }: CartLineItemProps) {
   const setQuantity = useCartStore((state) => state.setQuantity);
   const remove = useCartStore((state) => state.remove);
-  const { product, color, quantity } = line;
-  const max = maxQuantity(product.id, color.id);
-  const to = `/product/${product.slug}?color=${color.id}`;
+  const { product, color, option, quantity } = line;
+  const max = maxQuantity(line);
+  const variant = variantName(line);
+  const to = `/product/${product.slug}?color=${color.id}${option ? `&option=${option.id}` : ''}`;
 
   return (
     <li tabIndex={-1} className="flex flex-wrap gap-4 border-b border-line py-6 last:border-b-0 sm:gap-5">
       <div className="size-24 shrink-0 overflow-hidden rounded-tile bg-tile sm:size-28">
-        <Picture image={productImage(product.slug, color.id)} alt={productAlt(product, color)} sizes="112px" className="size-full object-contain" />
+        <Picture image={variantImage(product, color)} alt={variantAlt(product, color)} sizes="112px" className="size-full object-cover" />
       </div>
       <div className="flex min-w-0 flex-1 basis-36 flex-col">
         <div className="flex flex-wrap items-start justify-between gap-x-3">
@@ -36,8 +37,8 @@ export function CartLineItem({ line, headingLevel: Heading = 'h3', onNavigate }:
               </Link>
             </Heading>
             <p className="mt-0.5 text-sm text-muted">
-              {color.name}
-              {quantity > 1 && `, ${formatPrice(product.price)} each`}
+              {variant}
+              {quantity > 1 && `, ${formatPrice(line.unitPrice)} each`}
             </p>
           </div>
           <p className="ml-auto font-semibold tabular-nums">{formatPrice(line.lineTotal)}</p>
@@ -46,9 +47,9 @@ export function CartLineItem({ line, headingLevel: Heading = 'h3', onNavigate }:
           <QuantityStepper
             value={quantity}
             max={max}
-            label={`${product.name}, ${color.name}`}
+            label={`${product.name}, ${variant}`}
             onChange={(next) => {
-              setQuantity(product.id, color.id, next);
+              setQuantity(line, next);
             }}
           />
           <button
@@ -56,9 +57,9 @@ export function CartLineItem({ line, headingLevel: Heading = 'h3', onNavigate }:
             onClick={(event) => {
               const row = event.currentTarget.closest('li');
               if (row) focusNeighbor(row);
-              remove(product.id, color.id);
+              remove(line);
             }}
-            aria-label={`Remove ${product.name} in ${color.name}`}
+            aria-label={`Remove ${product.name} in ${variant}`}
             className="h-11 text-sm text-muted underline underline-offset-4 transition-colors hover:text-ink"
           >
             Remove
