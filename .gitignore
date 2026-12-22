@@ -1,0 +1,30 @@
+# Dependencies
+node_modules
+
+# Build output and caches
+dist
+*.tsbuildinfo
+.vite
+
+# Test output
+coverage
+playwright-report
+blob-report
+test-results
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Host folders
+.vercel
+.netlify
+
+# Logs, editors and system files
+*.log
+.DS_Store
+Thumbs.db
