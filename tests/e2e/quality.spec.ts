@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { completeCheckout, expectAccessible, expectNoOverflow, seed, watchForErrors } from './helpers';
 
-const PAGES = ['/', '/shop', '/shop?q=spaceship', '/product/arc-one-headphones', '/product/plainwork-rise-stand', '/cart', '/checkout', '/order-confirmation', '/wishlist', '/about', '/nowhere'];
+const PAGES = ['/', '/shop', '/shop?q=spaceship', '/shop?page=2&view=list', '/product/homepod-mini', '/product/iphone-17-pro-max', '/product/fujifilm-x100v', '/cart', '/checkout', '/order-confirmation', '/wishlist', '/account', '/account/orders', '/account/addresses', '/about', '/image-credits', '/nowhere'];
 const WIDTHS = [320, 375, 768, 1024, 1440, 1920, 2560];
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -24,7 +24,7 @@ test('a shared link has a title, a description and an image that exists', async 
   await page.goto('/');
   const meta = (name: string) => page.locator(`head meta[property="${name}"]`).getAttribute('content');
   expect(await meta('og:title')).toContain('LUMI Store');
-  expect(await meta('og:description')).toContain('portfolio demonstration');
+  expect(await meta('og:description')).toContain('portfolio project');
   const image = await request.get(new URL((await meta('og:image')) ?? '', page.url()).pathname);
   expect(image.headers()['content-type']).toBe('image/jpeg');
 });
@@ -47,11 +47,11 @@ for (const width of [320, 1440]) {
     await check(() => banner.getByRole('button', { name: /cart/i }).click());
     await check(async () => {
       await banner.getByRole('button', { name: /search/i }).click();
-      await page.getByRole('combobox').fill('lamp');
+      await page.getByRole('combobox').fill('galaxy');
     });
     await check(async () => {
       await page.getByRole('contentinfo').getByRole('button', { name: 'Smart Product Finder' }).click();
-      await page.getByRole('button', { name: 'Smartwatch under $300' }).click();
+      await page.getByRole('button', { name: 'Wireless headphones under $200' }).click();
     });
     if (width < 1024) {
       await check(() => banner.getByRole('button', { name: 'Open menu' }).click());

@@ -30,7 +30,7 @@ test('a page that cannot be downloaded leaves the rest of the store usable', asy
 test('the quantity buttons keep keyboard focus at both limits', async ({ page }) => {
   await seed(page);
   // Three in stock.
-  await page.goto('/product/arc-one-headphones?color=indigo');
+  await page.goto('/product/homepod-mini?color=space-gray');
   const more = page.getByRole('button', { name: 'Increase quantity' });
   const fewer = page.getByRole('button', { name: 'Decrease quantity' });
   await more.focus();
