@@ -127,7 +127,8 @@ for (const { name, path, region, layout } of GRIDS) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '150%';
     });
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('24px');
+    // Right after loading, the browser can still report the old size for a moment.
+    await expect(page.locator('html')).toHaveCSS('font-size', '24px');
     for (const width of [320, 375, 425, 640]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
