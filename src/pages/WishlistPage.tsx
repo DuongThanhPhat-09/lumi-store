@@ -1,7 +1,7 @@
 import { Button, ButtonLink } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ProductCard } from '@/components/products/ProductCard';
-import { needsColorChoice, useQuickAdd } from '@/hooks/use-quick-add';
+import { needsChoice, useQuickAdd } from '@/hooks/use-quick-add';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { getProductById, isAvailable } from '@/lib/catalog';
 import { focusNeighbor } from '@/lib/focus-neighbor';
@@ -27,10 +27,10 @@ function WishlistItem({ product }: { product: Product }) {
         variant="secondary"
         disabled={!available}
         className="mt-4 w-full px-2!"
-        aria-haspopup={available && needsColorChoice(product) ? 'dialog' : undefined}
+        aria-haspopup={available && needsChoice(product) ? 'dialog' : undefined}
         aria-label={available ? `Move to cart: ${product.name}` : `Sold out: ${product.name}`}
         onClick={() => {
-          // With several colors, the quick add panel removes it once one is chosen.
+          // With several versions, the quick add panel removes it once one is chosen.
           if (quickAdd(product, { fromWishlist: true })) remove(product.id);
         }}
       >
