@@ -11,7 +11,7 @@ export function SortSelect({ value, onChange }: { value: SortId; onChange: (valu
           const option = SORT_OPTIONS.find((item) => item.id === event.target.value);
           if (option) onChange(option.id);
         }}
-        className="h-11 w-full appearance-none rounded-control border border-control bg-surface pr-8 pl-3 sm:pr-10 sm:pl-4 text-sm font-semibold transition-colors hover:border-ink focus-visible:outline-offset-0"
+        className="h-11 w-full appearance-none text-ellipsis rounded-control border border-control bg-surface pr-8 pl-3 sm:pr-10 sm:pl-4 text-sm font-semibold transition-colors hover:border-ink focus-visible:outline-offset-0"
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option.id} value={option.id}>

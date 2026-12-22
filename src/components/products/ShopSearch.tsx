@@ -38,7 +38,7 @@ export function ShopSearch({ query, onSearch }: { query: string; onSearch: (quer
   );
 
   return (
-    <div className="relative w-full sm:w-auto sm:min-w-56 sm:flex-1">
+    <div className="relative min-w-0 flex-1 basis-[calc(100%-6rem)] big-text:basis-full sm:min-w-56 sm:basis-0">
       <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted" strokeWidth={1.8} aria-hidden="true" />
       <input
         type="search"
