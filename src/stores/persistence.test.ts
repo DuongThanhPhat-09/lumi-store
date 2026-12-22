@@ -6,7 +6,7 @@ import { useWishlistStore } from './wishlist-store';
 
 const cart = () => useCartStore.getState().items;
 const wishlist = () => useWishlistStore.getState().productIds;
-const otherTabCart = [{ productId: 'aud-01', colorId: 'sand', quantity: 2 }];
+const otherTabCart = [{ productId: 'homepod-mini', colorId: 'orange', optionId: '', quantity: 2 }];
 
 /** What another tab does: change the storage, which sends an event to every tab but its own. */
 function changeElsewhere(key: string | null, state?: object) {
@@ -24,16 +24,16 @@ beforeEach(() => {
 describe('changes from another tab', () => {
   it('appear here, so the next change adds to them', () => {
     changeElsewhere(STORAGE_KEYS.cart, { items: otherTabCart });
-    changeElsewhere(STORAGE_KEYS.wishlist, { productIds: ['hom-01'] });
-    useCartStore.getState().add('aud-01', 'graphite');
-    useWishlistStore.getState().toggle('aud-01');
-    expect(cart()).toEqual([...otherTabCart, { productId: 'aud-01', colorId: 'graphite', quantity: 1 }]);
-    expect(wishlist()).toEqual(['hom-01', 'aud-01']);
+    changeElsewhere(STORAGE_KEYS.wishlist, { productIds: ['airtag'] });
+    useCartStore.getState().add({ productId: 'homepod-mini', colorId: 'white', optionId: '' });
+    useWishlistStore.getState().toggle('homepod-mini');
+    expect(cart()).toEqual([...otherTabCart, { productId: 'homepod-mini', colorId: 'white', optionId: '', quantity: 1 }]);
+    expect(wishlist()).toEqual(['airtag', 'homepod-mini']);
   });
 
   it('empty both lists when all storage is cleared', () => {
-    useCartStore.getState().add('aud-01', 'sand');
-    useWishlistStore.getState().toggle('aud-01');
+    useCartStore.getState().add({ productId: 'homepod-mini', colorId: 'orange', optionId: '' });
+    useWishlistStore.getState().toggle('homepod-mini');
     changeElsewhere(null);
     expect(cart()).toEqual([]);
     expect(wishlist()).toEqual([]);
@@ -48,7 +48,7 @@ describe('changes from another tab', () => {
   });
 
   it('leave the cart alone when they are about something else', () => {
-    useCartStore.getState().add('aud-01', 'sand');
+    useCartStore.getState().add({ productId: 'homepod-mini', colorId: 'orange', optionId: '' });
     const before = cart();
     changeElsewhere('another-app', {});
     expect(cart()).toBe(before);
@@ -60,9 +60,9 @@ describe('full storage', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('Full', 'QuotaExceededError');
     });
-    expect(useCartStore.getState().add('aud-01', 'sand')).toEqual({ status: 'added', added: 1, quantity: 1 });
-    expect(useWishlistStore.getState().toggle('aud-01')).toBe(true);
+    expect(useCartStore.getState().add({ productId: 'homepod-mini', colorId: 'orange', optionId: '' })).toEqual({ status: 'added', added: 1, quantity: 1 });
+    expect(useWishlistStore.getState().toggle('homepod-mini')).toBe(true);
     expect(cart()).toHaveLength(1);
-    expect(wishlist()).toEqual(['aud-01']);
+    expect(wishlist()).toEqual(['homepod-mini']);
   });
 });
