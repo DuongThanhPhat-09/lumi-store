@@ -23,6 +23,16 @@ export function MobileMenu() {
             </Link>
           </li>
           <li>
+            <Link to="/shop?discount=5" onClick={close} className={large}>
+              Offers
+            </Link>
+          </li>
+          <li>
+            <Link to="/account" onClick={close} className={large}>
+              Demo account
+            </Link>
+          </li>
+          <li>
             <Link to="/about" onClick={close} className={large}>
               About
             </Link>

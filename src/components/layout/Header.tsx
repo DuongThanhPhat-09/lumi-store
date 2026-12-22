@@ -1,4 +1,4 @@
-import { Heart, Menu, Search, ShoppingBag } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, UserRound } from 'lucide-react';
 import { Link, NavLink } from 'react-router';
 import { IconButton } from '@/components/common/IconButton';
 import { Logo } from '@/components/common/Logo';
@@ -51,6 +51,10 @@ export function Header() {
             Shop
           </NavLink>
           <CategoriesMenu />
+          {/* A plain link: this is a filter of the shop, and only one item should be marked as the current page. */}
+          <Link to="/shop?discount=5" className={navLinkStyles}>
+            Offers
+          </Link>
           <NavLink to="/about" className={navLinkStyles}>
             About
           </NavLink>
@@ -65,6 +69,9 @@ export function Header() {
           >
             <Search className="size-[20px]" strokeWidth={1.7} />
           </IconButton>
+          <Link to="/account" aria-label="Demo account" className="hidden size-11 place-items-center rounded-control transition-colors hover:bg-ink/5 lg:grid">
+            <UserRound className="size-5" strokeWidth={1.7} aria-hidden="true" />
+          </Link>
           <Link to="/wishlist" aria-label={`Wishlist, ${pluralize(wishlistCount, 'item')}`} className="relative hidden size-11 place-items-center rounded-control transition-colors hover:bg-ink/5 lg:grid">
             <Heart className="size-5" strokeWidth={1.7} />
             <CountBadge count={wishlistCount} />

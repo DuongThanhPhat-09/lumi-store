@@ -9,7 +9,11 @@ const heading = 'mb-3 text-sm font-semibold text-white';
 const explore = [
   { to: '/shop', label: 'Shop all' },
   { to: '/shop?sort=newest', label: 'New arrivals' },
+  { to: '/shop?discount=5', label: 'Offers' },
+  { to: '/account', label: 'Demo account' },
+  { to: '/account/orders', label: 'Demo orders' },
   { to: '/about', label: 'About' },
+  { to: '/image-credits', label: 'Image credits' },
   { to: '/wishlist', label: 'Wishlist' },
   { to: '/cart', label: 'Cart' },
 ];
@@ -23,7 +27,7 @@ export function Footer() {
           <Link to="/" aria-label="LUMI home" className="inline-block focus-visible:outline-white">
             <Logo inverted className="h-6 w-auto" />
           </Link>
-          <p className="mt-5 max-w-60 text-[0.9375rem]">Technology, beautifully considered.</p>
+          <p className="mt-5 max-w-60 text-[0.9375rem]">The devices people talk about, in one calm place.</p>
         </div>
         <nav aria-label="Footer">
           <h2 className={heading}>Explore</h2>
@@ -63,12 +67,12 @@ export function Footer() {
         <div>
           <h2 className={heading}>About this demo</h2>
           <p className="max-w-sm text-[0.9375rem] leading-relaxed">
-            LUMI Store is a frontend portfolio project. The brands, products, ratings and prices are fictional, checkout takes no payment, and nothing you type is sent anywhere.
+            LUMI Store is a frontend portfolio project, not a shop. The products are real models, but prices, stock, ratings and reviews are sample data. LUMI is not affiliated with or endorsed by any manufacturer, and all trademarks belong to their owners. Checkout takes no payment, and nothing you type is sent anywhere.
           </p>
         </div>
       </div>
       <div className="shell">
-        <p className="border-t border-white/10 py-6 text-sm text-neutral-400">LUMI Store V1.3. A portfolio demonstration, not a real shop.</p>
+        <p className="border-t border-white/10 py-6 text-sm text-neutral-400">LUMI Store V2.0. A portfolio demonstration, not a real shop.</p>
       </div>
     </footer>
   );

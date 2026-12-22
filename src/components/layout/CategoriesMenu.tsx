@@ -6,7 +6,8 @@ import { Picture } from '@/components/common/Picture';
 import { categories } from '@/data/categories';
 import { useEnterFrom } from '@/hooks/use-enter-from';
 import { cn } from '@/lib/cn';
-import { sceneImage } from '@/lib/images';
+import { getProductBySlug } from '@/lib/catalog';
+import { variantImage } from '@/lib/images';
 import { navLinkStyles } from './nav-styles';
 
 /** Click-to-open panel of categories. Closes on Escape, outside click, focus leaving or choosing a link. */
@@ -72,12 +73,12 @@ function Panel({ onNavigate }: { onNavigate: () => void }) {
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className="absolute inset-x-0 top-full mt-px border-b border-line bg-canvas"
     >
-      <ul className="shell grid grid-cols-6 gap-4 pt-6 pb-8">
+      <ul className="shell grid grid-cols-8 gap-4 pt-6 pb-8">
         {categories.map((category) => (
           <li key={category.id}>
             <Link to={`/shop?category=${category.id}`} onClick={onNavigate} className="group block">
               <div className="aspect-square overflow-hidden rounded-tile bg-tile">
-                <Picture image={sceneImage(category.image, [640])} alt="" sizes="220px" className="size-full object-cover group-hover:scale-[1.03]" />
+                <Cover slug={category.coverSlug} />
               </div>
               <p className="mt-3 text-[0.9375rem] font-semibold tracking-tight">{category.name}</p>
               <p className="text-sm text-muted">{category.tagline}</p>
@@ -87,4 +88,9 @@ function Panel({ onNavigate }: { onNavigate: () => void }) {
       </ul>
     </m.div>
   );
+}
+
+function Cover({ slug }: { slug: string }) {
+  const product = getProductBySlug(slug);
+  return product && <Picture image={variantImage(product)} alt="" sizes="160px" className="size-full object-cover group-hover:scale-[1.03]" />;
 }
