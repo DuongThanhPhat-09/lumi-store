@@ -1,0 +1,14 @@
+# Read by Netlify and Cloudflare Pages. Vercel uses vercel.json: keep the two the same.
+# The rest of the Content Security Policy is written into index.html during the build.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+# File names in /assets contain a hash of their content, so they can be kept forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Image names stay the same when an image is rendered again, so they are refreshed in the background.
+/images/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
