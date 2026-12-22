@@ -1,62 +1,72 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { clampQuantity, lineKey, maxQuantity, sanitizeCart } from '@/lib/cart';
+import { findCoupon } from '@/lib/coupons';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
-import type { CartItem } from '@/types';
+import type { CartItem, VariantRef } from '@/types';
 import { safeStorage } from './safe-storage';
 
 export type AddResult = { status: 'added' | 'limited'; added: number; quantity: number } | { status: 'unavailable' | 'at-limit' };
 
 interface CartState {
   items: CartItem[];
-  add: (productId: string, colorId: string, quantity?: number) => AddResult;
-  setQuantity: (productId: string, colorId: string, quantity: number) => void;
-  remove: (productId: string, colorId: string) => void;
+  /** Demo code. Whether it applies is worked out from the cart each time. */
+  coupon: string | null;
+  add: (variant: VariantRef, quantity?: number) => AddResult;
+  setQuantity: (variant: VariantRef, quantity: number) => void;
+  remove: (variant: VariantRef) => void;
+  setCoupon: (code: string | null) => void;
   clear: () => void;
 }
 
 /** Upper bound for a single request, applied before stock limits. */
 const MAX_REQUEST = 99;
 
-const keyOf = (item: CartItem) => lineKey(item.productId, item.colorId);
-
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
-      add: (productId, colorId, quantity = 1) => {
-        const max = maxQuantity(productId, colorId);
+      coupon: null,
+      add: ({ productId, colorId, optionId }, quantity = 1) => {
+        const variant = { productId, colorId, optionId };
+        const max = maxQuantity(variant);
         if (max === 0) return { status: 'unavailable' };
-        const key = lineKey(productId, colorId);
-        const current = get().items.find((item) => keyOf(item) === key)?.quantity ?? 0;
+        const key = lineKey(variant);
+        const current = get().items.find((item) => lineKey(item) === key)?.quantity ?? 0;
         if (current >= max) return { status: 'at-limit' };
         const requested = clampQuantity(quantity, MAX_REQUEST);
         const next = Math.min(current + requested, max);
         set(({ items }) => ({
-          items: current > 0 ? items.map((item) => (keyOf(item) === key ? { ...item, quantity: next } : item)) : [...items, { productId, colorId, quantity: next }],
+          items: current > 0 ? items.map((item) => (lineKey(item) === key ? { ...item, quantity: next } : item)) : [...items, { ...variant, quantity: next }],
         }));
         return { status: next - current < requested ? 'limited' : 'added', added: next - current, quantity: next };
       },
-      setQuantity: (productId, colorId, quantity) => {
-        const key = lineKey(productId, colorId);
-        const next = clampQuantity(quantity, maxQuantity(productId, colorId));
-        set(({ items }) => ({ items: next === 0 ? items.filter((item) => keyOf(item) !== key) : items.map((item) => (keyOf(item) === key ? { ...item, quantity: next } : item)) }));
+      setQuantity: (variant, quantity) => {
+        const key = lineKey(variant);
+        const next = clampQuantity(quantity, maxQuantity(variant));
+        set(({ items }) => ({ items: next === 0 ? items.filter((item) => lineKey(item) !== key) : items.map((item) => (lineKey(item) === key ? { ...item, quantity: next } : item)) }));
       },
-      remove: (productId, colorId) => {
-        const key = lineKey(productId, colorId);
-        set(({ items }) => ({ items: items.filter((item) => keyOf(item) !== key) }));
+      remove: (variant) => {
+        const key = lineKey(variant);
+        set(({ items }) => ({ items: items.filter((item) => lineKey(item) !== key) }));
+      },
+      setCoupon: (code) => {
+        set({ coupon: findCoupon(code)?.code ?? null });
       },
       clear: () => {
-        set({ items: [] });
+        set({ items: [], coupon: null });
       },
     }),
     {
       name: STORAGE_KEYS.cart,
       version: 1,
       storage: safeStorage(),
-      partialize: ({ items }) => ({ items }),
-      // Storage is user-editable, so everything read back is validated against the catalogue.
-      merge: (persisted, current) => ({ ...current, items: sanitizeCart((persisted as { items?: unknown } | undefined)?.items) }),
+      partialize: ({ items, coupon }) => ({ items, coupon }),
+      // Storage is user-editable, so everything read back is validated against the catalog.
+      merge: (persisted, current) => {
+        const { items, coupon } = (persisted ?? {}) as { items?: unknown; coupon?: unknown };
+        return { ...current, items: sanitizeCart(items), coupon: typeof coupon === 'string' ? (findCoupon(coupon)?.code ?? null) : null };
+      },
     },
   ),
 );

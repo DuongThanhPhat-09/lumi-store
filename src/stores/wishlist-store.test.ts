@@ -10,17 +10,17 @@ beforeEach(() => {
 
 describe('wishlist', () => {
   it('toggles a product on and off', () => {
-    expect(wishlist().toggle('aud-01')).toBe(true);
-    expect(wishlist().productIds).toEqual(['aud-01']);
-    expect(wishlist().toggle('aud-01')).toBe(false);
+    expect(wishlist().toggle('homepod-mini')).toBe(true);
+    expect(wishlist().productIds).toEqual(['homepod-mini']);
+    expect(wishlist().toggle('homepod-mini')).toBe(false);
     expect(wishlist().productIds).toEqual([]);
   });
 
   it('removes one product and leaves the rest', () => {
-    wishlist().toggle('aud-01');
-    wishlist().toggle('hom-01');
-    wishlist().remove('aud-01');
-    expect(wishlist().productIds).toEqual(['hom-01']);
+    wishlist().toggle('homepod-mini');
+    wishlist().toggle('airtag');
+    wishlist().remove('homepod-mini');
+    expect(wishlist().productIds).toEqual(['airtag']);
   });
 
   it('ignores products that do not exist', () => {
@@ -29,17 +29,17 @@ describe('wishlist', () => {
   });
 
   it('is saved and restored', async () => {
-    wishlist().toggle('aud-01');
+    wishlist().toggle('homepod-mini');
     const saved = localStorage.getItem(STORAGE_KEYS.wishlist) ?? '';
-    expect(saved).toContain('aud-01');
+    expect(saved).toContain('homepod-mini');
     useWishlistStore.setState({ productIds: [] });
     localStorage.setItem(STORAGE_KEYS.wishlist, saved);
     await useWishlistStore.persist.rehydrate();
-    expect(wishlist().productIds).toEqual(['aud-01']);
+    expect(wishlist().productIds).toEqual(['homepod-mini']);
   });
 
   it('cleans up saved data', () => {
-    expect(sanitizeWishlist(['aud-01', 'aud-01', 'gone', 7, null])).toEqual(['aud-01']);
-    expect(sanitizeWishlist('aud-01')).toEqual([]);
+    expect(sanitizeWishlist(['homepod-mini', 'homepod-mini', 'gone', 7, null])).toEqual(['homepod-mini']);
+    expect(sanitizeWishlist('homepod-mini')).toEqual([]);
   });
 });
