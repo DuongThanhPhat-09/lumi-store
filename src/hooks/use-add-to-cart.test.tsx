@@ -7,7 +7,7 @@ import { useUiStore } from '@/stores/ui-store';
 import { useAddToCart } from './use-add-to-cart';
 
 function variant(test: (stock: number) => boolean) {
-  for (const product of products) for (const color of product.colors) if (test(color.stock)) return { product, color, name: `${product.name} in ${color.name}` };
+  for (const product of products.filter((candidate) => candidate.options.length === 0)) for (const color of product.colors) if (test(color.stock)) return { product, color, name: `${product.name} in ${color.name}` };
   throw new Error('The catalog has no variant for this test');
 }
 const scarce = variant((stock) => stock > 0 && stock < MAX_PER_LINE);
@@ -40,7 +40,7 @@ describe('what the shopper is told about limits', () => {
 
   it('opens the cart at the limit when asked to, instead of a message behind the dialog', () => {
     const { product, color } = scarce;
-    useCartStore.getState().add(product.id, color.id, color.stock);
+    useCartStore.getState().add({ productId: product.id, colorId: color.id, optionId: '' }, color.stock);
     expect(adder()(product, color, { openCart: true })).toBe(false);
     expect(useUiStore.getState()).toMatchObject({ overlay: 'cart', toast: null });
   });

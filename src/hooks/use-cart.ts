@@ -5,8 +5,9 @@ import type { DeliveryMethodId } from '@/types';
 
 export function useCart(method: DeliveryMethodId = 'standard') {
   const items = useCartStore((state) => state.items);
+  const coupon = useCartStore((state) => state.coupon);
   return useMemo(() => {
     const lines = resolveLines(items);
-    return { lines, totals: calculateTotals(lines, method) };
-  }, [items, method]);
+    return { lines, totals: calculateTotals(lines, method, coupon) };
+  }, [items, method, coupon]);
 }

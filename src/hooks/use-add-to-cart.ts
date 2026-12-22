@@ -1,11 +1,13 @@
 import { useCallback } from 'react';
-import { MAX_PER_LINE } from '@/lib/cart';
-import { productImage } from '@/lib/images';
+import { MAX_PER_LINE, variantName } from '@/lib/cart';
+import { variantImage } from '@/lib/images';
 import { useCartStore } from '@/stores/cart-store';
 import { useUiStore } from '@/stores/ui-store';
-import type { Product, ProductColor } from '@/types';
+import type { Product, ProductColor, ProductOption } from '@/types';
 
 interface AddOptions {
+  /** Needed for products that come in several configurations. */
+  option?: ProductOption;
   quantity?: number;
   /** Open the cart drawer instead of showing a toast. */
   openCart?: boolean;
@@ -18,12 +20,12 @@ export function useAddToCart() {
   const open = useUiStore((state) => state.open);
 
   return useCallback(
-    (product: Product, color: ProductColor, { quantity = 1, openCart = false }: AddOptions = {}): boolean => {
-      const result = add(product.id, color.id, quantity);
+    (product: Product, color: ProductColor, { option, quantity = 1, openCart = false }: AddOptions = {}): boolean => {
+      const result = add({ productId: product.id, colorId: color.id, optionId: option?.id ?? '' }, quantity);
       // Otherwise it is the limit per order that stops them.
       const stockIsLimit = color.stock <= MAX_PER_LINE;
-      const name = `${product.name} in ${color.name}`;
-      const viewCart = { action: { label: 'View cart', to: '/cart' }, image: productImage(product.slug, color.id) };
+      const name = `${product.name} in ${variantName({ color, option })}`;
+      const viewCart = { action: { label: 'View cart', to: '/cart' }, image: variantImage(product, color) };
       switch (result.status) {
         case 'unavailable':
           notify(`${name} is out of stock`);
