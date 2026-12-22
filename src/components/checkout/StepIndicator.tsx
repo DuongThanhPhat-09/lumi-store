@@ -10,7 +10,10 @@ interface StepIndicatorProps {
 export function StepIndicator({ current, reachable, onSelect }: StepIndicatorProps) {
   return (
     <nav aria-label="Checkout steps">
-      <ol className="grid grid-cols-4 gap-2 big-text:grid-cols-2 sm:gap-3">
+      <p className="mb-3 text-sm text-muted">
+        Step {current + 1} of {STEP_LABELS.length + 1}
+      </p>
+      <ol className="grid grid-cols-3 gap-2 big-text:grid-cols-2 sm:grid-cols-5 sm:gap-3">
         {STEP_LABELS.map((label, index) => {
           const step = index as StepIndex;
           const done = step < current;
