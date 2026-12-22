@@ -7,12 +7,15 @@ import { ShopSearch } from '@/components/products/ShopSearch';
 import { useCatalogFilters } from './use-catalog-filters';
 
 function Filters() {
-  const { filters, counts, update, clear } = useCatalogFilters();
+  const { filters, counts, paged, update, clear, setLayout, pageHref } = useCatalogFilters();
   return (
     <>
       <ShopSearch query={filters.query} onSearch={(query) => { update({ query }, { continuous: true }); }} />
       <FilterPanel filters={filters} counts={counts} onChange={update} />
       <button onClick={clear}>Clear all</button>
+      <button onClick={() => { setLayout({ view: 'list' }); }}>List</button>
+      <button onClick={() => { setLayout({ pageSize: 24 }); }}>24 per page</button>
+      <output>{`Page ${paged.page} of ${paged.pageCount}, next ${pageHref(paged.page + 1)}`}</output>
     </>
   );
 }
@@ -35,9 +38,9 @@ afterEach(() => {
 
 describe('the price range in words', () => {
   it.each([
-    ['/shop', '$25 to $1,700'],
+    ['/shop', '$25 to $2,500'],
     ['/shop?min=300&max=100', '$100 to $300'],
-    ['/shop?min=abc&max=-5', '$25 to $1,700'],
+    ['/shop?min=abc&max=-5', '$25 to $2,500'],
     ['/shop?min=5000', 'From $5,000'],
     ['/shop?min=5000&max=9000', 'From $5,000'],
     ['/shop?max=10', 'Up to $10'],
@@ -49,7 +52,7 @@ describe('the price range in words', () => {
   it('comes back within reach as soon as a handle moves', async () => {
     const address = open('/shop?min=5000');
     fireEvent.change(screen.getByRole('slider', { name: 'Minimum price' }), { target: { value: '400' } });
-    expect(screen.getByText('$400 to $1,700')).toBeInTheDocument();
+    expect(screen.getByText('$400 to $2,500')).toBeInTheDocument();
     await settle();
     expect(address()).toBe('?min=400');
   });
@@ -78,12 +81,40 @@ describe('a search or price change that is still waiting', () => {
   });
 
   it('is dropped by Clear all when a search and a price already apply', async () => {
-    const address = open('/shop?q=lamp&max=500&sort=newest');
-    type('lamps');
+    const address = open('/shop?q=phone&max=500&sort=newest');
+    type('phones');
     fireEvent.change(maximum(), { target: { value: '400' } });
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
     await settle();
     expect(address()).toBe('?sort=newest');
     expect(field()).toHaveValue('');
+  });
+});
+
+describe('pages in the address', () => {
+  const position = () => screen.getByRole('status').textContent;
+
+  it('starts again on the first page when a filter changes', async () => {
+    const address = open('/shop?page=3');
+    expect(position()).toMatch(/^Page 3 /);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Audio/ }));
+    await settle();
+    expect(address()).toBe('?category=audio');
+    expect(position()).toMatch(/^Page 1 of 2,/);
+  });
+
+  it('keeps the page when only the view changes, but not when the page size does', async () => {
+    const address = open('/shop?page=3');
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await settle();
+    expect(address()).toBe('?view=list&page=3');
+    fireEvent.click(screen.getByRole('button', { name: '24 per page' }));
+    await settle();
+    expect(address()).toBe('?view=list&size=24');
+  });
+
+  it('shows the last page for a number past the end, and links keep the filters', () => {
+    open('/shop?brand=sony&page=500');
+    expect(position()).toMatch(/^Page (\d+) of \1, next \/shop\?brand=sony&page=/);
   });
 });
